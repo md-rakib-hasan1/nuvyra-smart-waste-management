@@ -1,0 +1,31 @@
+
+# Dependencies
+node_modules/
+.pnp/
+.pnp.*
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Build outputs
+.next/
+dist/
+build/
+out/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Testing
+coverage/
+
+# Misc
+.vercel/
