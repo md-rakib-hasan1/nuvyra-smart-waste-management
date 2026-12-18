@@ -6,6 +6,7 @@ import { MongoClient } from "mongodb";
 type BetterAuthInstance = Auth<BetterAuthOptions>;
 
 let auth: BetterAuthInstance | undefined;
+let authMongoClient: MongoClient | undefined;
 
 export const connectAuthDatabase = async (): Promise<MongoClient> => {
   const mongodbUri = process.env.MONGODB_URI;
@@ -26,6 +27,7 @@ export const connectAuthDatabase = async (): Promise<MongoClient> => {
 
   const client = new MongoClient(mongodbUri);
   await client.connect();
+  authMongoClient = client;
 
   auth = betterAuth<BetterAuthOptions>({
     database: mongodbAdapter(client.db(), { client }),
@@ -42,12 +44,24 @@ export const connectAuthDatabase = async (): Promise<MongoClient> => {
           defaultValue: "customer",
           input: false,
         },
+        phoneNumber: {
+          type: "string",
+          required: false,
+        },
       },
     },
     plugins: [bearer()],
   });
 
   return client;
+};
+
+export const getAuthDatabase = () => {
+  if (!authMongoClient) {
+    throw new Error("Better Auth database has not been connected");
+  }
+
+  return authMongoClient.db();
 };
 
 export const getAuth = (): BetterAuthInstance => {

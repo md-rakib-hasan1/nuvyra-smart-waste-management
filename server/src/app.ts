@@ -3,6 +3,7 @@ import express from "express";
 import { toNodeHandler } from "better-auth/node";
 import { getAuth } from "./config/auth.js";
 import categoryRouter from "./modules/category/category.route.js";
+import operatorRouter from "./modules/operator/operator.route.js";
 
 const app = express();
 
@@ -26,5 +27,8 @@ app.get("/health", (_req, res) => {
 
 // Category routes
 app.use("/api/categories", categoryRouter);
+
+// Operator routes
+app.use("/api/operators", operatorRouter);
 
 export default app;
