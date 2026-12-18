@@ -7,6 +7,7 @@ import {
   createCollectionAreaController,
   deactivateCollectionAreaController,
   deleteCollectionAreaController,
+  getActiveCollectionAreasController,
   getAllCollectionAreasController,
   getCollectionAreaByIdController,
   updateCollectionAreaController,
@@ -17,6 +18,8 @@ import {
 } from "./collection-area.validation.js";
 
 const router = Router();
+
+router.get("/active", getActiveCollectionAreasController);
 
 router.use(requireAuth, requireRole("admin"));
 

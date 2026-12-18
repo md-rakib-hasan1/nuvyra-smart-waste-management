@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import {
   createCollectionArea,
+  getActiveCollectionAreas,
   getAllCollectionAreas,
   getCollectionAreaById,
   setCollectionAreaActiveState,
@@ -52,6 +53,30 @@ export const getAllCollectionAreasController = async (
     res.status(500).json({
       success: false,
       message: "Failed to retrieve collection areas",
+    });
+  }
+};
+
+export const getActiveCollectionAreasController = async (
+  _req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const areas = await getActiveCollectionAreas();
+
+    res.status(200).json({
+      success: true,
+      message: "Active collection areas retrieved successfully",
+      data: areas,
+    });
+  } catch (error) {
+    console.error(
+      "Get active collection areas error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve active collection areas",
     });
   }
 };

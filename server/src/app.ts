@@ -6,6 +6,7 @@ import { getAuth } from "./config/auth.js";
 import categoryRouter from "./modules/category/category.route.js";
 import collectionAreaRouter from "./modules/collection-area/collection-area.route.js";
 import { customerRegistrationSchema } from "./modules/customer/customer.validation.js";
+import collectionRequestRouter from "./modules/collection-request/collection-request.route.js";
 import operatorRouter from "./modules/operator/operator.route.js";
 import { validateRequest } from "./middlewares/validate-request.js";
 
@@ -48,6 +49,9 @@ app.use("/api/categories", categoryRouter);
 
 // Collection area routes
 app.use("/api/collection-areas", collectionAreaRouter);
+
+// Customer pickup request routes
+app.use("/api/collection-requests", collectionRequestRouter);
 
 // Operator routes
 app.use("/api/operators", operatorRouter);

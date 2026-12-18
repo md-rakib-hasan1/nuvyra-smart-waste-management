@@ -1,0 +1,117 @@
+import { randomUUID } from "node:crypto";
+import { Types } from "mongoose";
+import CollectionAreaModel from "../../models/collection-area.model.js";
+import CollectionRequestModel from "../../models/collection-request.model.js";
+import WasteCategoryModel from "../../models/waste-category.model.js";
+import type { CreateCollectionRequestInput } from "./collection-request.validation.js";
+
+export interface AuthenticatedCustomer {
+  id: string;
+  name: string;
+  email: string;
+}
+
+export class InvalidCollectionRequestReferenceError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "InvalidCollectionRequestReferenceError";
+  }
+}
+
+export const calculateEstimatedCollectionFee = (
+  categories: ReadonlyArray<{
+    estimatedWeightKg: number;
+    pricePerKgSnapshot: number;
+  }>
+): number => {
+  const total = categories.reduce(
+    (sum, category) =>
+      sum + category.estimatedWeightKg * category.pricePerKgSnapshot,
+    0
+  );
+
+  return Math.round((total + Number.EPSILON) * 100) / 100;
+};
+
+export const createCollectionRequest = async (
+  customer: AuthenticatedCustomer,
+  data: CreateCollectionRequestInput
+) => {
+  const categoryIds = data.wasteCategories.map(
+    ({ categoryId }) => new Types.ObjectId(categoryId)
+  );
+
+  const [categories, area] = await Promise.all([
+    WasteCategoryModel.find({
+      _id: { $in: categoryIds },
+      isActive: true,
+    }),
+    CollectionAreaModel.findOne({
+      _id: new Types.ObjectId(data.collectionAreaId),
+      isActive: true,
+    }),
+  ]);
+
+  if (
+    !area ||
+    !area.isActive ||
+    typeof area.city !== "string" ||
+    !area.city.trim()
+  ) {
+    throw new InvalidCollectionRequestReferenceError(
+      "Selected collection area is invalid, inactive, or incomplete"
+    );
+  }
+
+  const categoriesById = new Map(
+    categories.map((category) => [category._id.toString(), category])
+  );
+
+  const requestCategories = data.wasteCategories.map((item) => {
+    const category = categoriesById.get(
+      new Types.ObjectId(item.categoryId).toString()
+    );
+
+    if (
+      !category?.isActive ||
+      !Number.isFinite(category.pricePerKg) ||
+      category.pricePerKg < 0
+    ) {
+      throw new InvalidCollectionRequestReferenceError(
+        "One or more selected waste categories are invalid or inactive"
+      );
+    }
+
+    return {
+      categoryId: category._id,
+      estimatedWeightKg: item.estimatedWeightKg,
+      ...(item.description !== undefined
+        ? { description: item.description }
+        : {}),
+      ...(item.imageReference !== undefined
+        ? { imageReference: item.imageReference }
+        : {}),
+      pricePerKgSnapshot: category.pricePerKg,
+    };
+  });
+
+  return CollectionRequestModel.create({
+    requestNumber: `NUV-${randomUUID().toUpperCase()}`,
+    customerId: customer.id,
+    customerName: customer.name,
+    customerEmail: customer.email,
+    wasteCategories: requestCategories,
+    collectionAreaId: area._id,
+    collectionAreaCity: area.city,
+    pickupAddress: data.pickupAddress,
+    preferredPickupDate: new Date(`${data.preferredPickupDate}T00:00:00.000Z`),
+    preferredTimeSlot: data.preferredTimeSlot,
+    ...(data.additionalInstructions !== undefined
+      ? { additionalInstructions: data.additionalInstructions }
+      : {}),
+    estimatedCollectionFee:
+      calculateEstimatedCollectionFee(requestCategories),
+    status: "REQUESTED",
+    paymentStatus: "UNPAID",
+  });
+};

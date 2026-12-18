@@ -11,6 +11,11 @@ export const createCollectionAreaSchema = z
       .trim()
       .min(1, "Collection area name is required")
       .max(100, "Collection area name cannot exceed 100 characters"),
+    city: z
+      .string()
+      .trim()
+      .min(1, "Collection area city is required")
+      .max(100, "Collection area city cannot exceed 100 characters"),
     description: z
       .string()
       .trim()

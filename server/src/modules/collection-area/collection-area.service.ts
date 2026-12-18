@@ -9,12 +9,25 @@ export const createCollectionArea = async (
 ) => {
   return CollectionAreaModel.create({
     name: data.name,
+    city: data.city,
     description: data.description ?? "",
   });
 };
 
 export const getAllCollectionAreas = async () => {
   return CollectionAreaModel.find().sort({ createdAt: -1 });
+};
+
+export const getActiveCollectionAreas = async () => {
+  const areas = await CollectionAreaModel.find({ isActive: true })
+    .select({ name: 1, city: 1 })
+    .sort({ createdAt: -1 });
+
+  return areas.map(({ _id, name, city }) => ({
+    id: _id.toString(),
+    name,
+    city,
+  }));
 };
 
 export const getCollectionAreaById = async (id: string) => {
