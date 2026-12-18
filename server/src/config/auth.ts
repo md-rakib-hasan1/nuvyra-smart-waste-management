@@ -34,6 +34,16 @@ export const connectAuthDatabase = async (): Promise<void> => {
     emailAndPassword: {
       enabled: true,
     },
+    user: {
+      additionalFields: {
+        role: {
+          type: "string",
+          required: false,
+          defaultValue: "customer",
+          input: false,
+        },
+      },
+    },
     plugins: [bearer()],
   });
 };
