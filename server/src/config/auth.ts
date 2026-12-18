@@ -7,7 +7,7 @@ type BetterAuthInstance = Auth<BetterAuthOptions>;
 
 let auth: BetterAuthInstance | undefined;
 
-export const connectAuthDatabase = async (): Promise<void> => {
+export const connectAuthDatabase = async (): Promise<MongoClient> => {
   const mongodbUri = process.env.MONGODB_URI;
   const secret = process.env.BETTER_AUTH_SECRET;
   const baseURL = process.env.BETTER_AUTH_URL;
@@ -46,6 +46,8 @@ export const connectAuthDatabase = async (): Promise<void> => {
     },
     plugins: [bearer()],
   });
+
+  return client;
 };
 
 export const getAuth = (): BetterAuthInstance => {
