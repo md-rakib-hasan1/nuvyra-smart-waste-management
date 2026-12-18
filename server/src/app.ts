@@ -1,8 +1,18 @@
 
 import express from "express";
+import { toNodeHandler } from "better-auth/node";
+import { getAuth } from "./config/auth.js";
 import categoryRouter from "./modules/category/category.route.js";
 
 const app = express();
+
+app.all("/api/auth/*splat", async (req, res, next) => {
+  try {
+    await toNodeHandler(getAuth())(req, res);
+  } catch (error) {
+    next(error);
+  }
+});
 
 app.use(express.json());
 
