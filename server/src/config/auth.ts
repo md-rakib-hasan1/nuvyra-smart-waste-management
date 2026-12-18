@@ -1,5 +1,6 @@
 import { betterAuth, type Auth, type BetterAuthOptions } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
+import { bearer } from "better-auth/plugins";
 import { MongoClient } from "mongodb";
 
 type BetterAuthInstance = Auth<BetterAuthOptions>;
@@ -33,6 +34,7 @@ export const connectAuthDatabase = async (): Promise<void> => {
     emailAndPassword: {
       enabled: true,
     },
+    plugins: [bearer()],
   });
 };
 
