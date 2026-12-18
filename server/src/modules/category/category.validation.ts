@@ -1,6 +1,10 @@
 
 import { z } from "zod";
 
+export const categoryIdSchema = z.object({
+  id: z.string().regex(/^[\da-fA-F]{24}$/, "Invalid category ID"),
+});
+
 export const createCategorySchema = z.object({
   name: z
     .string()

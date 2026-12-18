@@ -1,5 +1,5 @@
-import mongoose from "mongoose";
 import type { Request, Response } from "express";
+import { categoryIdSchema } from "./category.validation.js";
 import {
   createCategory,
   getAllCategories,
@@ -29,6 +29,7 @@ export const createCategoryController = async (
       code?: number;
       keyValue?: Record<string, unknown>;
     };
+
 
     if (mongoError.code === 11000) {
       const duplicateField = Object.keys(
@@ -78,9 +79,9 @@ export const updateCategoryController = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { id } = req.params;
+    const parsedParams = categoryIdSchema.safeParse(req.params);
 
-    if (typeof id !== "string" || !mongoose.isValidObjectId(id)) {
+    if (!parsedParams.success) {
       res.status(400).json({
         success: false,
         message: "Invalid category ID",
@@ -89,7 +90,7 @@ export const updateCategoryController = async (
       return;
     }
 
-    const category = await updateCategory(id, req.body);
+    const category = await updateCategory(parsedParams.data.id, req.body);
 
     if (!category) {
       res.status(404).json({
@@ -139,9 +140,9 @@ export const getCategoryByIdController = async (
   res: Response
 ): Promise<void> => {
   try {
-    const id = req.params.id;
+    const parsedParams = categoryIdSchema.safeParse(req.params);
 
-    if (typeof id !== "string" || !mongoose.isValidObjectId(id)) {
+    if (!parsedParams.success) {
       res.status(400).json({
         success: false,
         message: "Invalid category ID",
@@ -150,7 +151,7 @@ export const getCategoryByIdController = async (
       return;
     }
 
-    const category = await getCategoryById(id);
+    const category = await getCategoryById(parsedParams.data.id);
 
     if (!category) {
       res.status(404).json({
@@ -182,9 +183,9 @@ export const deactivateCategoryController = async (
   res: Response
 ): Promise<void> => {
   try {
-    const id = req.params.id;
+    const parsedParams = categoryIdSchema.safeParse(req.params);
 
-    if (typeof id !== "string" || !mongoose.isValidObjectId(id)) {
+    if (!parsedParams.success) {
       res.status(400).json({
         success: false,
         message: "Invalid category ID",
@@ -193,7 +194,7 @@ export const deactivateCategoryController = async (
       return;
     }
 
-    const category = await deactivateCategory(id);
+    const category = await deactivateCategory(parsedParams.data.id);
 
     if (!category) {
       res.status(404).json({
@@ -247,9 +248,9 @@ export const activateCategoryController = async (
   res: Response
 ): Promise<void> => {
   try {
-    const { id } = req.params;
+    const parsedParams = categoryIdSchema.safeParse(req.params);
 
-    if (typeof id !== "string" || !mongoose.isValidObjectId(id)) {
+    if (!parsedParams.success) {
       res.status(400).json({
         success: false,
         message: "Invalid category ID",
@@ -257,7 +258,7 @@ export const activateCategoryController = async (
       return;
     }
 
-    const category = await activateCategory(id);
+    const category = await activateCategory(parsedParams.data.id);
 
     if (!category) {
       res.status(404).json({
@@ -278,6 +279,48 @@ export const activateCategoryController = async (
     res.status(500).json({
       success: false,
       message: "Failed to activate category",
+    });
+  }
+};
+
+export const deleteCategoryController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const parsedParams = categoryIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid category ID",
+    });
+    return;
+  }
+
+  try {
+    const category = await getCategoryById(parsedParams.data.id);
+
+    if (!category) {
+      res.status(404).json({
+        success: false,
+        message: "Category not found",
+      });
+      return;
+    }
+
+    res.status(501).json({
+      success: false,
+      message:
+        "Category deletion is unavailable until collection requests can be checked. No changes were made.",
+    });
+  } catch (error) {
+    console.error(
+      "Delete category error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete category",
     });
   }
 };
