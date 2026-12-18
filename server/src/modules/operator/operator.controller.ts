@@ -2,7 +2,76 @@ import type { Request, Response } from "express";
 import {
   createOperator,
   DuplicateOperatorEmailError,
+  getAllOperators,
+  getOperatorById,
 } from "./operator.service.js";
+import { operatorIdSchema } from "./operator.validation.js";
+
+export const getAllOperatorsController = async (
+  _req: Request,
+  res: Response
+): Promise<void> => {
+  try {
+    const operators = await getAllOperators();
+
+    res.status(200).json({
+      success: true,
+      message: "Operators retrieved successfully",
+      data: operators,
+    });
+  } catch (error) {
+    console.error(
+      "Get operators error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve operators",
+    });
+  }
+};
+
+export const getOperatorByIdController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const parsedParams = operatorIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid operator ID",
+    });
+    return;
+  }
+
+  try {
+    const operator = await getOperatorById(parsedParams.data.id);
+
+    if (!operator) {
+      res.status(404).json({
+        success: false,
+        message: "Operator not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Operator retrieved successfully",
+      data: operator,
+    });
+  } catch (error) {
+    console.error(
+      "Get operator error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve operator",
+    });
+  }
+};
 
 export const createOperatorController = async (
   req: Request,

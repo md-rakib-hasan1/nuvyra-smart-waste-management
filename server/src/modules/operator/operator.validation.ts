@@ -35,4 +35,8 @@ export const createOperatorSchema = z
   })
   .strict();
 
+export const operatorIdSchema = z.object({
+  id: z.string().regex(/^[\da-fA-F]{24}$/, "Invalid operator ID"),
+});
+
 export type CreateOperatorInput = z.infer<typeof createOperatorSchema>;

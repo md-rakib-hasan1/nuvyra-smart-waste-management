@@ -1,14 +1,69 @@
 import { APIError } from "better-auth";
-import type { Document } from "mongodb";
+import { ObjectId, type Document } from "mongodb";
 import { getAuth, getAuthDatabase } from "../../config/auth.js";
 import type { CreateOperatorInput } from "./operator.validation.js";
 
 interface AuthUserDocument extends Document {
+  _id: ObjectId;
+  name: string;
   email: string;
+  phoneNumber?: string | null;
   role?: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
+const operatorProjection = {
+  name: 1,
+  email: 1,
+  phoneNumber: 1,
+  role: 1,
+  createdAt: 1,
+  updatedAt: 1,
+} as const;
+
 export class DuplicateOperatorEmailError extends Error {}
+
+export const getAllOperators = async () => {
+  const operators = await getAuthDatabase()
+    .collection<AuthUserDocument>("user")
+    .find({ role: "operator" }, { projection: operatorProjection })
+    .sort({ createdAt: -1 })
+    .toArray();
+
+  return operators.map(({ _id, name, email, phoneNumber, role, createdAt, updatedAt }) => ({
+    id: _id.toHexString(),
+    name,
+    email,
+    phoneNumber: phoneNumber ?? null,
+    role,
+    createdAt,
+    updatedAt,
+  }));
+};
+
+export const getOperatorById = async (id: string) => {
+  const operator = await getAuthDatabase()
+    .collection<AuthUserDocument>("user")
+    .findOne(
+      { _id: ObjectId.createFromHexString(id), role: "operator" },
+      { projection: operatorProjection }
+    );
+
+  if (!operator) {
+    return null;
+  }
+
+  return {
+    id: operator._id.toHexString(),
+    name: operator.name,
+    email: operator.email,
+    phoneNumber: operator.phoneNumber ?? null,
+    role: operator.role,
+    createdAt: operator.createdAt,
+    updatedAt: operator.updatedAt,
+  };
+};
 
 export const createOperator = async (data: CreateOperatorInput) => {
   const users = getAuthDatabase().collection<AuthUserDocument>("user");
