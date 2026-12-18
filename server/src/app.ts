@@ -1,20 +1,37 @@
 
 import express from "express";
+import type { NextFunction, Request, Response } from "express";
 import { toNodeHandler } from "better-auth/node";
 import { getAuth } from "./config/auth.js";
 import categoryRouter from "./modules/category/category.route.js";
 import collectionAreaRouter from "./modules/collection-area/collection-area.route.js";
+import { customerRegistrationSchema } from "./modules/customer/customer.validation.js";
 import operatorRouter from "./modules/operator/operator.route.js";
+import { validateRequest } from "./middlewares/validate-request.js";
 
 const app = express();
 
-app.all("/api/auth/*splat", async (req, res, next) => {
+const handleAuthRequest = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> => {
   try {
     await toNodeHandler(getAuth())(req, res);
   } catch (error) {
     next(error);
   }
-});
+};
+
+app.post(
+  "/api/auth/sign-up/email",
+  express.json(),
+  express.urlencoded({ extended: false }),
+  validateRequest(customerRegistrationSchema),
+  handleAuthRequest
+);
+
+app.all("/api/auth/*splat", handleAuthRequest);
 
 app.use(express.json());
 

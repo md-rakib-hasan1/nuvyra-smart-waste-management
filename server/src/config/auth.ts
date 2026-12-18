@@ -12,6 +12,8 @@ export const connectAuthDatabase = async (): Promise<MongoClient> => {
   const mongodbUri = process.env.MONGODB_URI;
   const secret = process.env.BETTER_AUTH_SECRET;
   const baseURL = process.env.BETTER_AUTH_URL;
+  const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+  const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
   if (!mongodbUri) {
     throw new Error("MONGODB_URI is not defined in environment variables");
@@ -25,6 +27,12 @@ export const connectAuthDatabase = async (): Promise<MongoClient> => {
     throw new Error("BETTER_AUTH_URL is not defined in environment variables");
   }
 
+  if (Boolean(googleClientId) !== Boolean(googleClientSecret)) {
+    throw new Error(
+      "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must both be configured"
+    );
+  }
+
   const client = new MongoClient(mongodbUri);
   await client.connect();
   authMongoClient = client;
@@ -36,6 +44,15 @@ export const connectAuthDatabase = async (): Promise<MongoClient> => {
     emailAndPassword: {
       enabled: true,
     },
+    socialProviders:
+      googleClientId && googleClientSecret
+        ? {
+            google: {
+              clientId: googleClientId,
+              clientSecret: googleClientSecret,
+            },
+          }
+        : undefined,
     user: {
       additionalFields: {
         role: {
