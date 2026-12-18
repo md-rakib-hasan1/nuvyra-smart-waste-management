@@ -1,0 +1,91 @@
+import type { Request, Response } from "express";
+import {
+  getAssignedCollectionRequestById,
+  getAssignedCollectionRequests,
+} from "./operator-request.service.js";
+import { assignedCollectionRequestIdSchema } from "./operator-request.validation.js";
+
+export const getAssignedCollectionRequestsController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  try {
+    const requests = await getAssignedCollectionRequests(req.user.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Assigned collection requests retrieved successfully",
+      data: requests,
+    });
+  } catch (error) {
+    console.error(
+      "Get assigned collection requests error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve assigned collection requests",
+    });
+  }
+};
+
+export const getAssignedCollectionRequestByIdController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const parsedParams = assignedCollectionRequestIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection request ID",
+    });
+    return;
+  }
+
+  try {
+    const request = await getAssignedCollectionRequestById(
+      parsedParams.data.id,
+      req.user.id
+    );
+
+    if (!request) {
+      res.status(404).json({
+        success: false,
+        message: "Assigned collection request not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Assigned collection request retrieved successfully",
+      data: request,
+    });
+  } catch (error) {
+    console.error(
+      "Get assigned collection request error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve assigned collection request",
+    });
+  }
+};

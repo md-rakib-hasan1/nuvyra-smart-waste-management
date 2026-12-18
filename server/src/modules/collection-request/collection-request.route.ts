@@ -10,6 +10,10 @@ import {
   rejectCollectionRequestController,
 } from "./admin-request.controller.js";
 import {
+  getAssignedCollectionRequestByIdController,
+  getAssignedCollectionRequestsController,
+} from "./operator-request.controller.js";
+import {
   approveCollectionRequestSchema,
   assignCollectionRequestSchema,
   rejectCollectionRequestSchema,
@@ -25,6 +29,19 @@ router.post(
   requireRole("customer"),
   validateRequest(createCollectionRequestSchema),
   createCollectionRequestController
+);
+
+router.get(
+  "/assigned",
+  requireAuth,
+  requireRole("operator"),
+  getAssignedCollectionRequestsController
+);
+router.get(
+  "/assigned/:id",
+  requireAuth,
+  requireRole("operator"),
+  getAssignedCollectionRequestByIdController
 );
 
 router.get(
