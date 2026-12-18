@@ -1,7 +1,10 @@
 import { APIError } from "better-auth";
 import { ObjectId, type Document } from "mongodb";
 import { getAuth, getAuthDatabase } from "../../config/auth.js";
-import type { CreateOperatorInput } from "./operator.validation.js";
+import type {
+  CreateOperatorInput,
+  UpdateOperatorInput,
+} from "./operator.validation.js";
 
 interface AuthUserDocument extends Document {
   _id: ObjectId;
@@ -9,6 +12,7 @@ interface AuthUserDocument extends Document {
   email: string;
   phoneNumber?: string | null;
   role?: string;
+  isActive?: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -18,6 +22,7 @@ const operatorProjection = {
   email: 1,
   phoneNumber: 1,
   role: 1,
+  isActive: 1,
   createdAt: 1,
   updatedAt: 1,
 } as const;
@@ -31,15 +36,18 @@ export const getAllOperators = async () => {
     .sort({ createdAt: -1 })
     .toArray();
 
-  return operators.map(({ _id, name, email, phoneNumber, role, createdAt, updatedAt }) => ({
-    id: _id.toHexString(),
-    name,
-    email,
-    phoneNumber: phoneNumber ?? null,
-    role,
-    createdAt,
-    updatedAt,
-  }));
+  return operators.map(
+    ({ _id, name, email, phoneNumber, role, isActive, createdAt, updatedAt }) => ({
+      id: _id.toHexString(),
+      name,
+      email,
+      phoneNumber: phoneNumber ?? null,
+      role,
+      isActive: isActive ?? true,
+      createdAt,
+      updatedAt,
+    })
+  );
 };
 
 export const getOperatorById = async (id: string) => {
@@ -60,9 +68,55 @@ export const getOperatorById = async (id: string) => {
     email: operator.email,
     phoneNumber: operator.phoneNumber ?? null,
     role: operator.role,
+    isActive: operator.isActive ?? true,
     createdAt: operator.createdAt,
     updatedAt: operator.updatedAt,
   };
+};
+
+export const updateOperator = async (
+  id: string,
+  data: UpdateOperatorInput
+) => {
+  const updates: Partial<Pick<AuthUserDocument, "name" | "phoneNumber">> = {};
+
+  if (data.fullName !== undefined) {
+    updates.name = data.fullName;
+  }
+  if (data.phoneNumber !== undefined) {
+    updates.phoneNumber = data.phoneNumber;
+  }
+
+  const result = await getAuthDatabase()
+    .collection<AuthUserDocument>("user")
+    .updateOne(
+      { _id: ObjectId.createFromHexString(id), role: "operator" },
+      { $set: { ...updates, updatedAt: new Date() } }
+    );
+
+  if (result.matchedCount === 0) {
+    return null;
+  }
+
+  return getOperatorById(id);
+};
+
+export const setOperatorActiveState = async (
+  id: string,
+  isActive: boolean
+) => {
+  const result = await getAuthDatabase()
+    .collection<AuthUserDocument>("user")
+    .updateOne(
+      { _id: ObjectId.createFromHexString(id), role: "operator" },
+      { $set: { isActive, updatedAt: new Date() } }
+    );
+
+  if (result.matchedCount === 0) {
+    return null;
+  }
+
+  return getOperatorById(id);
 };
 
 export const createOperator = async (data: CreateOperatorInput) => {

@@ -4,6 +4,8 @@ import {
   DuplicateOperatorEmailError,
   getAllOperators,
   getOperatorById,
+  setOperatorActiveState,
+  updateOperator,
 } from "./operator.service.js";
 import { operatorIdSchema } from "./operator.validation.js";
 
@@ -72,6 +74,107 @@ export const getOperatorByIdController = async (
     });
   }
 };
+
+export const updateOperatorController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const parsedParams = operatorIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid operator ID",
+    });
+    return;
+  }
+
+  try {
+    const operator = await updateOperator(
+      parsedParams.data.id,
+      req.body
+    );
+
+    if (!operator) {
+      res.status(404).json({
+        success: false,
+        message: "Operator not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Operator updated successfully",
+      data: operator,
+    });
+  } catch (error) {
+    console.error(
+      "Update operator error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to update operator",
+    });
+  }
+};
+
+const setOperatorStatusController = async (
+  req: Request,
+  res: Response,
+  isActive: boolean
+): Promise<void> => {
+  const parsedParams = operatorIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid operator ID",
+    });
+    return;
+  }
+
+  try {
+    const operator = await setOperatorActiveState(
+      parsedParams.data.id,
+      isActive
+    );
+
+    if (!operator) {
+      res.status(404).json({
+        success: false,
+        message: "Operator not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: `Operator ${isActive ? "activated" : "deactivated"} successfully`,
+      data: operator,
+    });
+  } catch (error) {
+    console.error(
+      `${isActive ? "Activate" : "Deactivate"} operator error:`,
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: `Failed to ${isActive ? "activate" : "deactivate"} operator`,
+    });
+  }
+};
+
+export const activateOperatorController = (
+  req: Request,
+  res: Response
+): Promise<void> => setOperatorStatusController(req, res, true);
+
+export const deactivateOperatorController = (
+  req: Request,
+  res: Response
+): Promise<void> => setOperatorStatusController(req, res, false);
 
 export const createOperatorController = async (
   req: Request,

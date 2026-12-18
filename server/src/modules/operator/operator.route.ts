@@ -6,13 +6,39 @@ import {
   createOperatorController,
   getAllOperatorsController,
   getOperatorByIdController,
+  updateOperatorController,
+  activateOperatorController,
+  deactivateOperatorController,
 } from "./operator.controller.js";
-import { createOperatorSchema } from "./operator.validation.js";
+import {
+  createOperatorSchema,
+  updateOperatorSchema,
+} from "./operator.validation.js";
 
 const router = Router();
 
 router.get("/", requireAuth, requireRole("admin"), getAllOperatorsController);
 router.get("/:id", requireAuth, requireRole("admin"), getOperatorByIdController);
+
+router.patch(
+  "/:id",
+  requireAuth,
+  requireRole("admin"),
+  validateRequest(updateOperatorSchema),
+  updateOperatorController
+);
+router.patch(
+  "/:id/activate",
+  requireAuth,
+  requireRole("admin"),
+  activateOperatorController
+);
+router.patch(
+  "/:id/deactivate",
+  requireAuth,
+  requireRole("admin"),
+  deactivateOperatorController
+);
 
 router.post(
   "/",

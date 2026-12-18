@@ -1,7 +1,7 @@
 import { betterAuth, type Auth, type BetterAuthOptions } from "better-auth";
 import { mongodbAdapter } from "better-auth/adapters/mongodb";
 import { bearer } from "better-auth/plugins";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 
 type BetterAuthInstance = Auth<BetterAuthOptions>;
 
@@ -47,6 +47,39 @@ export const connectAuthDatabase = async (): Promise<MongoClient> => {
         phoneNumber: {
           type: "string",
           required: false,
+        },
+        isActive: {
+          type: "boolean",
+          required: false,
+          defaultValue: true,
+          input: false,
+          returned: false,
+        },
+      },
+    },
+    databaseHooks: {
+      session: {
+        create: {
+          before: async (session) => {
+            if (!ObjectId.isValid(session.userId)) {
+              return;
+            }
+
+            const operator = await client
+              .db()
+              .collection("user")
+              .findOne(
+                {
+                  _id: new ObjectId(session.userId),
+                  role: "operator",
+                },
+                { projection: { isActive: 1 } }
+              );
+
+            if (operator?.isActive === false) {
+              return false;
+            }
+          },
         },
       },
     },

@@ -39,4 +39,15 @@ export const operatorIdSchema = z.object({
   id: z.string().regex(/^[\da-fA-F]{24}$/, "Invalid operator ID"),
 });
 
+export const updateOperatorSchema = z
+  .object({
+    fullName: createOperatorSchema.shape.fullName.optional(),
+    phoneNumber: createOperatorSchema.shape.phoneNumber.optional(),
+  })
+  .strict()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one operator field is required",
+  });
+
 export type CreateOperatorInput = z.infer<typeof createOperatorSchema>;
+export type UpdateOperatorInput = z.infer<typeof updateOperatorSchema>;
