@@ -1,9 +1,12 @@
 import type { Request, Response } from "express";
 import {
   createOperator,
+  deleteOperator,
   DuplicateOperatorEmailError,
+  CollectionRecordCheckUnavailableError,
   getAllOperators,
   getOperatorById,
+  OperatorNotFoundError,
   setOperatorActiveState,
   updateOperator,
 } from "./operator.service.js";
@@ -175,6 +178,51 @@ export const deactivateOperatorController = (
   req: Request,
   res: Response
 ): Promise<void> => setOperatorStatusController(req, res, false);
+
+export const deleteOperatorController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  const parsedParams = operatorIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid operator ID",
+    });
+    return;
+  }
+
+  try {
+    await deleteOperator(parsedParams.data.id);
+  } catch (error) {
+    if (error instanceof OperatorNotFoundError) {
+      res.status(404).json({
+        success: false,
+        message: "Operator not found",
+      });
+      return;
+    }
+
+    if (error instanceof CollectionRecordCheckUnavailableError) {
+      res.status(501).json({
+        success: false,
+        message:
+          "Operator deletion is unavailable until collection records can be checked. No changes were made.",
+      });
+      return;
+    }
+
+    console.error(
+      "Delete operator error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to delete operator",
+    });
+  }
+};
 
 export const createOperatorController = async (
   req: Request,

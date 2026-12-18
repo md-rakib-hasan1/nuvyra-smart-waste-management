@@ -28,6 +28,8 @@ const operatorProjection = {
 } as const;
 
 export class DuplicateOperatorEmailError extends Error {}
+export class OperatorNotFoundError extends Error {}
+export class CollectionRecordCheckUnavailableError extends Error {}
 
 export const getAllOperators = async () => {
   const operators = await getAuthDatabase()
@@ -117,6 +119,21 @@ export const setOperatorActiveState = async (
   }
 
   return getOperatorById(id);
+};
+
+export const deleteOperator = async (id: string): Promise<never> => {
+  const operator = await getAuthDatabase()
+    .collection<AuthUserDocument>("user")
+    .findOne(
+      { _id: ObjectId.createFromHexString(id), role: "operator" },
+      { projection: { _id: 1 } }
+    );
+
+  if (!operator) {
+    throw new OperatorNotFoundError();
+  }
+
+  throw new CollectionRecordCheckUnavailableError();
 };
 
 export const createOperator = async (data: CreateOperatorInput) => {

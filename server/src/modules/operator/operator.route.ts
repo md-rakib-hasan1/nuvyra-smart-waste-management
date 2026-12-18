@@ -4,6 +4,7 @@ import { requireRole } from "../../middlewares/require-role.js";
 import { validateRequest } from "../../middlewares/validate-request.js";
 import {
   createOperatorController,
+  deleteOperatorController,
   getAllOperatorsController,
   getOperatorByIdController,
   updateOperatorController,
@@ -16,6 +17,13 @@ import {
 } from "./operator.validation.js";
 
 const router = Router();
+
+router.delete(
+  "/:id",
+  requireAuth,
+  requireRole("admin"),
+  deleteOperatorController
+);
 
 router.get("/", requireAuth, requireRole("admin"), getAllOperatorsController);
 router.get("/:id", requireAuth, requireRole("admin"), getOperatorByIdController);
