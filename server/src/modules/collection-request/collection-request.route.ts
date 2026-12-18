@@ -2,6 +2,18 @@ import { Router } from "express";
 import { requireAuth } from "../../middlewares/require-auth.js";
 import { requireRole } from "../../middlewares/require-role.js";
 import { validateRequest } from "../../middlewares/validate-request.js";
+import {
+  approveCollectionRequestController,
+  assignCollectionRequestController,
+  getCollectionRequestByIdController,
+  getCollectionRequestsController,
+  rejectCollectionRequestController,
+} from "./admin-request.controller.js";
+import {
+  approveCollectionRequestSchema,
+  assignCollectionRequestSchema,
+  rejectCollectionRequestSchema,
+} from "./admin-request.validation.js";
 import { createCollectionRequestController } from "./collection-request.controller.js";
 import { createCollectionRequestSchema } from "./collection-request.validation.js";
 
@@ -13,6 +25,40 @@ router.post(
   requireRole("customer"),
   validateRequest(createCollectionRequestSchema),
   createCollectionRequestController
+);
+
+router.get(
+  "/",
+  requireAuth,
+  requireRole("admin"),
+  getCollectionRequestsController
+);
+router.get(
+  "/:id",
+  requireAuth,
+  requireRole("admin"),
+  getCollectionRequestByIdController
+);
+router.patch(
+  "/:id/approve",
+  requireAuth,
+  requireRole("admin"),
+  validateRequest(approveCollectionRequestSchema),
+  approveCollectionRequestController
+);
+router.patch(
+  "/:id/reject",
+  requireAuth,
+  requireRole("admin"),
+  validateRequest(rejectCollectionRequestSchema),
+  rejectCollectionRequestController
+);
+router.patch(
+  "/:id/assign",
+  requireAuth,
+  requireRole("admin"),
+  validateRequest(assignCollectionRequestSchema),
+  assignCollectionRequestController
 );
 
 export default router;

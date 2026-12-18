@@ -16,6 +16,8 @@ interface CollectionRequest {
   wasteCategories: CollectionRequestWasteCategory[];
   collectionAreaId: Types.ObjectId;
   collectionAreaCity: string;
+  operatorId?: string;
+  rejectionReason?: string;
   pickupAddress: string;
   preferredPickupDate: Date;
   preferredTimeSlot: string;
@@ -97,6 +99,14 @@ const collectionRequestSchema = new Schema<CollectionRequest>(
     collectionAreaCity: {
       type: String,
       required: true,
+      trim: true,
+    },
+    operatorId: {
+      type: String,
+      trim: true,
+    },
+    rejectionReason: {
+      type: String,
       trim: true,
     },
     pickupAddress: {
