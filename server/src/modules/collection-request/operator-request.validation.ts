@@ -40,6 +40,8 @@ export const collectAssignedCollectionRequestSchema = z
   })
   .strict();
 
+export const calculateFinalFeeBodySchema = z.object({}).strict().optional();
+
 export type ScheduleAssignedCollectionRequestInput = z.infer<
   typeof scheduleAssignedCollectionRequestSchema
 >;

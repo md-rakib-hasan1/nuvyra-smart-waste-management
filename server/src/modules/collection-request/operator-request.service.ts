@@ -22,6 +22,7 @@ const assignedRequestProjection = {
   collectionProofImageReference: 1,
   collectionNotes: 1,
   collectionDate: 1,
+  finalCollectionFee: 1,
   additionalInstructions: 1,
   status: 1,
 } as const;
@@ -51,6 +52,7 @@ export const getAssignedCollectionRequestById = (
 export class AssignedCollectionRequestNotFoundError extends Error {}
 export class AssignedCollectionRequestStateError extends Error {}
 export class InvalidCollectionCategorySelectionError extends Error {}
+export class InvalidCollectedRequestFeeDataError extends Error {}
 
 const getOwnedAssignedRequest = async (
   requestId: string,
@@ -170,6 +172,72 @@ export const collectAssignedCollectionRequest = async (
           ? { collectionNotes: data.collectionNotes }
           : {}),
         status: "COLLECTED",
+      },
+    },
+    { new: true, runValidators: true }
+  )
+    .select(assignedRequestProjection)
+    .populate(assignedRequestPopulate);
+
+  if (!updatedRequest) {
+    throw new AssignedCollectionRequestStateError();
+  }
+
+  return updatedRequest;
+};
+
+export const calculateAndSaveFinalCollectionFee = async (
+  requestId: string,
+  operatorId: string
+) => {
+  const request = await getOwnedAssignedRequest(requestId, operatorId);
+
+  if (request.status !== "COLLECTED") {
+    throw new AssignedCollectionRequestStateError();
+  }
+
+  if (request.wasteCategories.length === 0) {
+    throw new InvalidCollectedRequestFeeDataError();
+  }
+
+  const total = request.wasteCategories.reduce((sum, category) => {
+    const { actualCollectedWeightKg, pricePerKgSnapshot } = category;
+
+    if (
+      typeof actualCollectedWeightKg !== "number" ||
+      !Number.isFinite(actualCollectedWeightKg) ||
+      actualCollectedWeightKg < 0 ||
+      !Number.isFinite(pricePerKgSnapshot) ||
+      pricePerKgSnapshot < 0
+    ) {
+      throw new InvalidCollectedRequestFeeDataError();
+    }
+
+    return sum + actualCollectedWeightKg * pricePerKgSnapshot;
+  }, 0);
+
+  if (!Number.isFinite(total)) {
+    throw new InvalidCollectedRequestFeeDataError();
+  }
+
+  const finalCollectionFee =
+    Math.round((total + Number.EPSILON) * 100) / 100;
+
+  if (!Number.isFinite(finalCollectionFee)) {
+    throw new InvalidCollectedRequestFeeDataError();
+  }
+
+  const updatedRequest = await CollectionRequestModel.findOneAndUpdate(
+    {
+      _id: request._id,
+      operatorId,
+      status: "COLLECTED",
+      finalCollectionFee: { $exists: false },
+    },
+    {
+      $set: {
+        finalCollectionFee,
+        status: "AWAITING_PAYMENT",
       },
     },
     { new: true, runValidators: true }

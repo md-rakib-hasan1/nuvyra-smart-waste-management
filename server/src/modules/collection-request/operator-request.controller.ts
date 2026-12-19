@@ -2,10 +2,12 @@ import type { Request, Response } from "express";
 import {
   AssignedCollectionRequestNotFoundError,
   AssignedCollectionRequestStateError,
+  calculateAndSaveFinalCollectionFee,
   collectAssignedCollectionRequest,
   getAssignedCollectionRequestById,
   getAssignedCollectionRequests,
   InvalidCollectionCategorySelectionError,
+  InvalidCollectedRequestFeeDataError,
   scheduleAssignedCollectionRequest,
 } from "./operator-request.service.js";
 import {
@@ -36,6 +38,15 @@ const handleWorkflowError = (error: unknown, res: Response): void => {
       success: false,
       message:
         "Actual weights must be provided exactly once for every selected waste category",
+    });
+    return;
+  }
+
+  if (error instanceof InvalidCollectedRequestFeeDataError) {
+    res.status(409).json({
+      success: false,
+      message:
+        "Final fee cannot be calculated until every collected weight and saved category price is valid",
     });
     return;
   }
@@ -206,3 +217,41 @@ export const collectAssignedCollectionRequestController = (
     req.body,
     "Collection recorded successfully"
   );
+
+export const calculateAssignedRequestFinalFeeController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const parsedParams = assignedCollectionRequestIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection request ID",
+    });
+    return;
+  }
+
+  try {
+    const request = await calculateAndSaveFinalCollectionFee(
+      parsedParams.data.id,
+      req.user.id
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Final collection fee calculated successfully",
+      data: request,
+    });
+  } catch (error) {
+    handleWorkflowError(error, res);
+  }
+};

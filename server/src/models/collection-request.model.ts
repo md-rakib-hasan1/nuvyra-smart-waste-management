@@ -29,6 +29,7 @@ interface CollectionRequest {
   preferredTimeSlot: string;
   additionalInstructions?: string;
   estimatedCollectionFee: number;
+  finalCollectionFee?: number;
   status: string;
   paymentStatus: string;
 }
@@ -160,6 +161,10 @@ const collectionRequestSchema = new Schema<CollectionRequest>(
       type: Number,
       required: true,
       min: [0, "Estimated collection fee cannot be negative"],
+    },
+    finalCollectionFee: {
+      type: Number,
+      min: [0, "Final collection fee cannot be negative"],
     },
     status: {
       type: String,

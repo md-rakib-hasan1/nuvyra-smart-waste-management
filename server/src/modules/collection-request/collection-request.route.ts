@@ -10,12 +10,14 @@ import {
   rejectCollectionRequestController,
 } from "./admin-request.controller.js";
 import {
+  calculateAssignedRequestFinalFeeController,
   collectAssignedCollectionRequestController,
   getAssignedCollectionRequestByIdController,
   getAssignedCollectionRequestsController,
   scheduleAssignedCollectionRequestController,
 } from "./operator-request.controller.js";
 import {
+  calculateFinalFeeBodySchema,
   collectAssignedCollectionRequestSchema,
   scheduleAssignedCollectionRequestSchema,
 } from "./operator-request.validation.js";
@@ -62,6 +64,13 @@ router.patch(
   requireRole("operator"),
   validateRequest(collectAssignedCollectionRequestSchema),
   collectAssignedCollectionRequestController
+);
+router.patch(
+  "/assigned/:id/final-fee",
+  requireAuth,
+  requireRole("operator"),
+  validateRequest(calculateFinalFeeBodySchema),
+  calculateAssignedRequestFinalFeeController
 );
 
 router.get(
