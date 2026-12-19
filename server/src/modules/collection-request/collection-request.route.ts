@@ -10,9 +10,15 @@ import {
   rejectCollectionRequestController,
 } from "./admin-request.controller.js";
 import {
+  collectAssignedCollectionRequestController,
   getAssignedCollectionRequestByIdController,
   getAssignedCollectionRequestsController,
+  scheduleAssignedCollectionRequestController,
 } from "./operator-request.controller.js";
+import {
+  collectAssignedCollectionRequestSchema,
+  scheduleAssignedCollectionRequestSchema,
+} from "./operator-request.validation.js";
 import {
   approveCollectionRequestSchema,
   assignCollectionRequestSchema,
@@ -42,6 +48,20 @@ router.get(
   requireAuth,
   requireRole("operator"),
   getAssignedCollectionRequestByIdController
+);
+router.patch(
+  "/assigned/:id/schedule",
+  requireAuth,
+  requireRole("operator"),
+  validateRequest(scheduleAssignedCollectionRequestSchema),
+  scheduleAssignedCollectionRequestController
+);
+router.patch(
+  "/assigned/:id/collect",
+  requireAuth,
+  requireRole("operator"),
+  validateRequest(collectAssignedCollectionRequestSchema),
+  collectAssignedCollectionRequestController
 );
 
 router.get(

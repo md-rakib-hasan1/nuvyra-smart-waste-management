@@ -3,6 +3,7 @@ import mongoose, { Schema, Types } from "mongoose";
 interface CollectionRequestWasteCategory {
   categoryId: Types.ObjectId;
   estimatedWeightKg: number;
+  actualCollectedWeightKg?: number;
   description?: string;
   imageReference?: string;
   pricePerKgSnapshot: number;
@@ -18,6 +19,11 @@ interface CollectionRequest {
   collectionAreaCity: string;
   operatorId?: string;
   rejectionReason?: string;
+  confirmedPickupDate?: Date;
+  confirmedPickupTimeSlot?: string;
+  collectionProofImageReference?: string;
+  collectionNotes?: string;
+  collectionDate?: Date;
   pickupAddress: string;
   preferredPickupDate: Date;
   preferredTimeSlot: string;
@@ -41,6 +47,10 @@ const wasteCategorySchema = new Schema<CollectionRequestWasteCategory>(
         validator: (weight: number) => weight > 0,
         message: "Estimated weight must be greater than 0",
       },
+    },
+    actualCollectedWeightKg: {
+      type: Number,
+      min: [0, "Actual collected weight cannot be negative"],
     },
     description: {
       type: String,
@@ -108,6 +118,24 @@ const collectionRequestSchema = new Schema<CollectionRequest>(
     rejectionReason: {
       type: String,
       trim: true,
+    },
+    confirmedPickupDate: {
+      type: Date,
+    },
+    confirmedPickupTimeSlot: {
+      type: String,
+      trim: true,
+    },
+    collectionProofImageReference: {
+      type: String,
+      trim: true,
+    },
+    collectionNotes: {
+      type: String,
+      trim: true,
+    },
+    collectionDate: {
+      type: Date,
     },
     pickupAddress: {
       type: String,

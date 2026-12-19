@@ -1,9 +1,102 @@
 import type { Request, Response } from "express";
 import {
+  AssignedCollectionRequestNotFoundError,
+  AssignedCollectionRequestStateError,
+  collectAssignedCollectionRequest,
   getAssignedCollectionRequestById,
   getAssignedCollectionRequests,
+  InvalidCollectionCategorySelectionError,
+  scheduleAssignedCollectionRequest,
 } from "./operator-request.service.js";
-import { assignedCollectionRequestIdSchema } from "./operator-request.validation.js";
+import {
+  assignedCollectionRequestIdSchema,
+  type CollectAssignedCollectionRequestInput,
+  type ScheduleAssignedCollectionRequestInput,
+} from "./operator-request.validation.js";
+
+const handleWorkflowError = (error: unknown, res: Response): void => {
+  if (error instanceof AssignedCollectionRequestNotFoundError) {
+    res.status(404).json({
+      success: false,
+      message: "Assigned collection request not found",
+    });
+    return;
+  }
+
+  if (error instanceof AssignedCollectionRequestStateError) {
+    res.status(409).json({
+      success: false,
+      message: "Collection request is not at the required workflow stage",
+    });
+    return;
+  }
+
+  if (error instanceof InvalidCollectionCategorySelectionError) {
+    res.status(400).json({
+      success: false,
+      message:
+        "Actual weights must be provided exactly once for every selected waste category",
+    });
+    return;
+  }
+
+  console.error(
+    "Operator collection workflow error:",
+    error instanceof Error ? error.name : "Unknown error"
+  );
+  res.status(500).json({
+    success: false,
+    message: "Failed to update collection request",
+  });
+};
+
+const runAssignedRequestAction = async <TData extends
+  | ScheduleAssignedCollectionRequestInput
+  | CollectAssignedCollectionRequestInput>(
+  req: Request,
+  res: Response,
+  action: (
+    requestId: string,
+    operatorId: string,
+    data: TData
+  ) => Promise<unknown>,
+  data: TData,
+  successMessage: string
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const parsedParams = assignedCollectionRequestIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection request ID",
+    });
+    return;
+  }
+
+  try {
+    const request = await action(
+      parsedParams.data.id,
+      req.user.id,
+      data
+    );
+
+    res.status(200).json({
+      success: true,
+      message: successMessage,
+      data: request,
+    });
+  } catch (error) {
+    handleWorkflowError(error, res);
+  }
+};
 
 export const getAssignedCollectionRequestsController = async (
   req: Request,
@@ -89,3 +182,27 @@ export const getAssignedCollectionRequestByIdController = async (
     });
   }
 };
+
+export const scheduleAssignedCollectionRequestController = (
+  req: Request,
+  res: Response
+): Promise<void> =>
+  runAssignedRequestAction(
+    req,
+    res,
+    scheduleAssignedCollectionRequest,
+    req.body,
+    "Pickup scheduled successfully"
+  );
+
+export const collectAssignedCollectionRequestController = (
+  req: Request,
+  res: Response
+): Promise<void> =>
+  runAssignedRequestAction(
+    req,
+    res,
+    collectAssignedCollectionRequest,
+    req.body,
+    "Collection recorded successfully"
+  );

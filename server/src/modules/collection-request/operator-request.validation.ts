@@ -1,5 +1,48 @@
 import { z } from "zod";
 
+const objectIdSchema = z
+  .string()
+  .regex(/^[\da-fA-F]{24}$/, "Must be a valid ID");
+
 export const assignedCollectionRequestIdSchema = z.object({
-  id: z.string().regex(/^[\da-fA-F]{24}$/, "Must be a valid ID"),
+  id: objectIdSchema,
 });
+
+export const scheduleAssignedCollectionRequestSchema = z
+  .object({
+    confirmedPickupDate: z.iso.date(),
+    confirmedPickupTimeSlot: z.string().trim().min(1).max(100),
+  })
+  .strict();
+
+export const collectAssignedCollectionRequestSchema = z
+  .object({
+    wasteCategories: z
+      .array(
+        z
+          .object({
+            categoryId: objectIdSchema,
+            actualCollectedWeightKg: z.number().nonnegative().finite(),
+          })
+          .strict()
+      )
+      .min(1)
+      .refine(
+        (categories) =>
+          new Set(
+            categories.map(({ categoryId }) => categoryId.toLowerCase())
+          ).size === categories.length,
+        "Each waste category can only be recorded once"
+      ),
+    collectionProofImageReference: z.string().trim().min(1).max(2048).optional(),
+    collectionNotes: z.string().trim().max(1000).optional(),
+    collectionDate: z.iso.date(),
+  })
+  .strict();
+
+export type ScheduleAssignedCollectionRequestInput = z.infer<
+  typeof scheduleAssignedCollectionRequestSchema
+>;
+export type CollectAssignedCollectionRequestInput = z.infer<
+  typeof collectAssignedCollectionRequestSchema
+>;
