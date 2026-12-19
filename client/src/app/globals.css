@@ -17,6 +17,7 @@
   --border: oklch(0.89 0.018 280);
   --input: oklch(0.86 0.025 280);
   --ring: oklch(0.58 0.15 278);
+  --destructive: oklch(0.58 0.22 28);
   --radius: 0.875rem;
 }
 
@@ -36,8 +37,10 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-geist-sans);
   --radius-sm: calc(var(--radius) - 0.25rem);
   --radius-md: calc(var(--radius) - 0.125rem);
   --radius-lg: var(--radius);
@@ -62,6 +65,7 @@
     --border: oklch(0.35 0.03 280);
     --input: oklch(0.36 0.03 280);
     --ring: oklch(0.73 0.13 278);
+    --destructive: oklch(0.704 0.191 22.216);
   }
 }
 
@@ -114,5 +118,11 @@ textarea {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
   }
 }
