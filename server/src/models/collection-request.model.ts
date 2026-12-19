@@ -18,6 +18,7 @@ interface CollectionRequest {
   collectionAreaId: Types.ObjectId;
   collectionAreaCity: string;
   operatorId?: string;
+  activePaymentTransactionId?: Types.ObjectId;
   rejectionReason?: string;
   confirmedPickupDate?: Date;
   confirmedPickupTimeSlot?: string;
@@ -116,6 +117,10 @@ const collectionRequestSchema = new Schema<CollectionRequest>(
       type: String,
       trim: true,
     },
+    activePaymentTransactionId: {
+      type: Schema.Types.ObjectId,
+      ref: "StripePaymentTransaction",
+    },
     rejectionReason: {
       type: String,
       trim: true,
@@ -174,6 +179,7 @@ const collectionRequestSchema = new Schema<CollectionRequest>(
     paymentStatus: {
       type: String,
       default: "UNPAID",
+      enum: ["UNPAID", "PAID"],
       required: true,
     },
   },

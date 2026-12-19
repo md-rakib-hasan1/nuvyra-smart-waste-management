@@ -1,0 +1,416 @@
+import mongoose, { Types } from "mongoose";
+import Stripe from "stripe";
+import {
+  getStripe,
+  getStripeCheckoutConfiguration,
+  StripeAmountConfigurationError,
+  toStripeMinorAmount,
+} from "../../config/stripe.js";
+import CollectionRequestModel from "../../models/collection-request.model.js";
+import StripePaymentTransactionModel from "../../models/stripe-payment-transaction.model.js";
+
+export class PaymentRequestNotFoundError extends Error {}
+export class PaymentRequestNotEligibleError extends Error {}
+export class ActivePaymentAttemptError extends Error {}
+export class InvalidPaymentAmountError extends Error {}
+export class StripePaymentProcessingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StripePaymentProcessingError";
+  }
+}
+
+const transactionStatusProjection = {
+  status: 1,
+  amountMinor: 1,
+  currency: 1,
+  createdAt: 1,
+} as const;
+
+export const startCustomerCheckout = async (
+  requestId: string,
+  customerId: string,
+  stripeClient?: Stripe
+) => {
+  const request = await CollectionRequestModel.findOne({
+    _id: requestId,
+    customerId,
+  });
+
+  if (!request) {
+    throw new PaymentRequestNotFoundError();
+  }
+
+  if (
+    request.status !== "AWAITING_PAYMENT" ||
+    request.paymentStatus === "PAID" ||
+    typeof request.finalCollectionFee !== "number" ||
+    !Number.isFinite(request.finalCollectionFee)
+  ) {
+    throw new PaymentRequestNotEligibleError();
+  }
+
+  const configuration = getStripeCheckoutConfiguration();
+  let amountMinor: number;
+
+  try {
+    amountMinor = toStripeMinorAmount(
+      request.finalCollectionFee,
+      configuration.currency
+    );
+  } catch (error) {
+    if (error instanceof StripeAmountConfigurationError) {
+      throw new InvalidPaymentAmountError();
+    }
+
+    throw error;
+  }
+
+  const stripe = stripeClient ?? getStripe();
+  const transactionId = new Types.ObjectId();
+  const claimedRequest = await CollectionRequestModel.findOneAndUpdate(
+    {
+      _id: request._id,
+      customerId,
+      status: "AWAITING_PAYMENT",
+      paymentStatus: "UNPAID",
+      activePaymentTransactionId: { $exists: false },
+    },
+    { $set: { activePaymentTransactionId: transactionId } },
+    { new: true }
+  );
+
+  if (!claimedRequest) {
+    throw new ActivePaymentAttemptError();
+  }
+
+  try {
+    await StripePaymentTransactionModel.create({
+      _id: transactionId,
+      requestId: request._id,
+      customerId,
+      requestNumber: request.requestNumber,
+      amountMinor,
+      currency: configuration.currency,
+      status: "CREATING",
+    });
+
+    const metadata = {
+      transactionId: transactionId.toHexString(),
+      requestId: request._id.toString(),
+      customerId,
+    };
+    const checkoutSession = await stripe.checkout.sessions.create(
+      {
+        mode: "payment",
+        success_url: configuration.successUrl,
+        cancel_url: configuration.cancelUrl,
+        client_reference_id: transactionId.toHexString(),
+        customer_email: request.customerEmail,
+        metadata,
+        payment_intent_data: { metadata },
+        line_items: [
+          {
+            price_data: {
+              currency: configuration.currency,
+              unit_amount: amountMinor,
+              product_data: {
+                name: `NUVYRA collection ${request.requestNumber}`,
+              },
+            },
+            quantity: 1,
+          },
+        ],
+      },
+      { idempotencyKey: transactionId.toHexString() }
+    );
+
+    if (!checkoutSession.url) {
+      throw new Error("Stripe did not return a Checkout URL");
+    }
+
+    const paymentIntentId =
+      typeof checkoutSession.payment_intent === "string"
+        ? checkoutSession.payment_intent
+        : undefined;
+    const savedTransaction = await StripePaymentTransactionModel.updateOne(
+      { _id: transactionId, status: "CREATING" },
+      {
+        $set: {
+          stripeCheckoutSessionId: checkoutSession.id,
+          ...(paymentIntentId ? { stripePaymentIntentId: paymentIntentId } : {}),
+          status: "PENDING",
+        },
+      }
+    );
+
+    if (savedTransaction.modifiedCount !== 1) {
+      throw new Error("Unable to save the Stripe Checkout Session");
+    }
+
+    return {
+      transactionId: transactionId.toHexString(),
+      checkoutUrl: checkoutSession.url,
+      amountMinor,
+      currency: configuration.currency,
+      status: "PENDING" as const,
+    };
+  } catch (error) {
+    await Promise.all([
+      StripePaymentTransactionModel.updateOne(
+        { _id: transactionId, status: { $in: ["CREATING", "PENDING"] } },
+        { $set: { status: "FAILED" } }
+      ),
+      CollectionRequestModel.updateOne(
+        {
+          _id: request._id,
+          customerId,
+          status: "AWAITING_PAYMENT",
+          activePaymentTransactionId: transactionId,
+        },
+        { $unset: { activePaymentTransactionId: "" } }
+      ),
+    ]);
+    throw error;
+  }
+};
+
+export const getCustomerPaymentStatus = async (
+  requestId: string,
+  customerId: string
+) => {
+  const request = await CollectionRequestModel.findOne({
+    _id: requestId,
+    customerId,
+  }).select({
+    requestNumber: 1,
+    status: 1,
+    paymentStatus: 1,
+    finalCollectionFee: 1,
+  });
+
+  if (!request) {
+    throw new PaymentRequestNotFoundError();
+  }
+
+  const transactions = await StripePaymentTransactionModel.find({
+    requestId: request._id,
+    customerId,
+  })
+    .select(transactionStatusProjection)
+    .sort({ createdAt: -1 });
+
+  return {
+    request: {
+      id: request._id.toString(),
+      requestNumber: request.requestNumber,
+      status: request.status,
+      paymentStatus: request.paymentStatus,
+      finalCollectionFee: request.finalCollectionFee,
+    },
+    transactions: transactions.map((transaction) => ({
+      id: transaction._id.toString(),
+      status: transaction.status,
+      amountMinor: transaction.amountMinor,
+      currency: transaction.currency,
+      createdAt: transaction.createdAt,
+    })),
+  };
+};
+
+const isCheckoutSessionEvent = (
+  event: Stripe.Event
+): event is Stripe.Event & { data: { object: Stripe.Checkout.Session } } =>
+  event.type === "checkout.session.completed" ||
+  event.type === "checkout.session.async_payment_succeeded" ||
+  event.type === "checkout.session.async_payment_failed" ||
+  event.type === "checkout.session.expired";
+
+export const processVerifiedStripeEvent = async (
+  event: Stripe.Event
+): Promise<void> => {
+  if (!isCheckoutSessionEvent(event)) {
+    return;
+  }
+
+  const checkoutSession = event.data.object;
+  const transactionId = checkoutSession.metadata?.transactionId;
+
+  if (!transactionId || !Types.ObjectId.isValid(transactionId)) {
+    return;
+  }
+
+  const session = await mongoose.startSession();
+
+  try {
+    await session.withTransaction(async () => {
+      const transaction = await StripePaymentTransactionModel.findById(
+        transactionId
+      ).session(session);
+
+      if (
+        !transaction ||
+        transaction.processedWebhookEventIds.includes(event.id) ||
+        transaction.requestId.toString() !== checkoutSession.metadata?.requestId ||
+        transaction.customerId !== checkoutSession.metadata?.customerId ||
+        (transaction.stripeCheckoutSessionId !== undefined &&
+          transaction.stripeCheckoutSessionId !== checkoutSession.id)
+      ) {
+        return;
+      }
+
+      const isPaidEvent =
+        event.type === "checkout.session.completed" ||
+        event.type === "checkout.session.async_payment_succeeded";
+      const isFailedEvent =
+        event.type === "checkout.session.async_payment_failed";
+      const isCancelledEvent = event.type === "checkout.session.expired";
+
+      if (isPaidEvent && checkoutSession.mode !== "payment") {
+        throw new StripePaymentProcessingError(
+          "Successful Checkout Session must use payment mode"
+        );
+      }
+
+      if (isPaidEvent && checkoutSession.payment_status !== "paid") {
+        await StripePaymentTransactionModel.updateOne(
+          {
+            _id: transaction._id,
+            processedWebhookEventIds: { $ne: event.id },
+          },
+          { $addToSet: { processedWebhookEventIds: event.id } },
+          { session }
+        );
+        return;
+      }
+
+      if (isPaidEvent) {
+        const amountMatches =
+          checkoutSession.amount_total === transaction.amountMinor &&
+          checkoutSession.currency === transaction.currency;
+
+        if (!amountMatches) {
+          await StripePaymentTransactionModel.updateOne(
+            {
+              _id: transaction._id,
+              processedWebhookEventIds: { $ne: event.id },
+            },
+            {
+              $set: { status: "FAILED" },
+              $addToSet: { processedWebhookEventIds: event.id },
+            },
+            { session }
+          );
+          await CollectionRequestModel.updateOne(
+            {
+              _id: transaction.requestId,
+              customerId: transaction.customerId,
+              activePaymentTransactionId: transaction._id,
+              status: "AWAITING_PAYMENT",
+              paymentStatus: "UNPAID",
+            },
+            { $unset: { activePaymentTransactionId: "" } },
+            { session }
+          );
+          return;
+        }
+
+        if (transaction.status === "PAID") {
+          await StripePaymentTransactionModel.updateOne(
+            {
+              _id: transaction._id,
+              processedWebhookEventIds: { $ne: event.id },
+            },
+            { $addToSet: { processedWebhookEventIds: event.id } },
+            { session }
+          );
+          return;
+        }
+
+        const requestUpdate = await CollectionRequestModel.updateOne(
+          {
+            _id: transaction.requestId,
+            customerId: transaction.customerId,
+            activePaymentTransactionId: transaction._id,
+            status: "AWAITING_PAYMENT",
+            paymentStatus: "UNPAID",
+          },
+          {
+            $set: { status: "PAID", paymentStatus: "PAID" },
+            $unset: { activePaymentTransactionId: "" },
+          },
+          { session }
+        );
+
+        if (requestUpdate.modifiedCount !== 1) {
+          throw new StripePaymentProcessingError(
+            "Unable to update the CollectionRequest for a verified payment"
+          );
+        }
+
+        const paymentIntentId =
+          typeof checkoutSession.payment_intent === "string"
+            ? checkoutSession.payment_intent
+            : undefined;
+        const transactionUpdate =
+          await StripePaymentTransactionModel.updateOne(
+            {
+              _id: transaction._id,
+              processedWebhookEventIds: { $ne: event.id },
+            },
+            {
+              $set: {
+                status: "PAID",
+                stripeCheckoutSessionId: checkoutSession.id,
+                ...(paymentIntentId
+                  ? { stripePaymentIntentId: paymentIntentId }
+                  : {}),
+              },
+              $addToSet: { processedWebhookEventIds: event.id },
+            },
+            { session }
+          );
+
+        if (transactionUpdate.modifiedCount !== 1) {
+          throw new StripePaymentProcessingError(
+            "Unable to record the processed Stripe payment event"
+          );
+        }
+
+        return;
+      }
+
+      if (isFailedEvent || isCancelledEvent) {
+        if (transaction.status !== "PAID") {
+          await StripePaymentTransactionModel.updateOne(
+            {
+              _id: transaction._id,
+              processedWebhookEventIds: { $ne: event.id },
+            },
+            {
+              $set: {
+                status: isFailedEvent ? "FAILED" : "CANCELLED",
+                stripeCheckoutSessionId: checkoutSession.id,
+              },
+              $addToSet: { processedWebhookEventIds: event.id },
+            },
+            { session }
+          );
+          await CollectionRequestModel.updateOne(
+            {
+              _id: transaction.requestId,
+              customerId: transaction.customerId,
+              activePaymentTransactionId: transaction._id,
+              status: "AWAITING_PAYMENT",
+              paymentStatus: "UNPAID",
+            },
+            { $unset: { activePaymentTransactionId: "" } },
+            { session }
+          );
+        }
+      }
+    });
+  } finally {
+    await session.endSession();
+  }
+};

@@ -8,6 +8,7 @@ import collectionAreaRouter from "./modules/collection-area/collection-area.rout
 import { customerRegistrationSchema } from "./modules/customer/customer.validation.js";
 import collectionRequestRouter from "./modules/collection-request/collection-request.route.js";
 import operatorRouter from "./modules/operator/operator.route.js";
+import paymentRouter from "./modules/payment/payment.route.js";
 import { validateRequest } from "./middlewares/validate-request.js";
 
 const app = express();
@@ -33,6 +34,8 @@ app.post(
 );
 
 app.all("/api/auth/*splat", handleAuthRequest);
+
+app.use("/api/payments", paymentRouter);
 
 app.use(express.json());
 

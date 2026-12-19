@@ -8,10 +8,13 @@ const collectionRequestStatusSchema = z.enum([
   "REQUESTED",
   "APPROVED",
   "SCHEDULED",
+  "COLLECTED",
   "REJECTED",
+  "AWAITING_PAYMENT",
+  "PAID",
 ]);
 
-const paymentStatusSchema = z.enum(["UNPAID"]);
+const paymentStatusSchema = z.enum(["UNPAID", "PAID"]);
 
 export const collectionRequestIdSchema = z.object({
   id: objectIdSchema,
