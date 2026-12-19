@@ -33,12 +33,13 @@ export const getCollectionRequestsController = async (
   }
 
   try {
-    const requests = await getCollectionRequests(parsedQuery.data);
+    const result = await getCollectionRequests(parsedQuery.data);
 
     res.status(200).json({
       success: true,
       message: "Collection requests retrieved successfully",
-      data: requests,
+      data: result.requests,
+      pagination: result.pagination,
     });
   } catch (error) {
     console.error(

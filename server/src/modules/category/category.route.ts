@@ -70,7 +70,7 @@ router.get(
 // Get all categories
 router.get("/", requireAuth, requireRole("admin"), getAllCategoriesController);
 
-// Deletion is fail-closed until category usage can be checked.
+// Referenced categories are deactivated to preserve request history.
 router.delete(
   "/:id",
   requireAuth,

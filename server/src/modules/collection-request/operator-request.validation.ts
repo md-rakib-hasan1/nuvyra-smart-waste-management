@@ -4,6 +4,41 @@ const objectIdSchema = z
   .string()
   .regex(/^[\da-fA-F]{24}$/, "Must be a valid ID");
 
+const collectionRequestStatusSchema = z.enum([
+  "REQUESTED",
+  "APPROVED",
+  "SCHEDULED",
+  "COLLECTED",
+  "REJECTED",
+  "AWAITING_PAYMENT",
+  "PAID",
+  "COMPLETED",
+]);
+
+export const assignedCollectionRequestListQuerySchema = z
+  .object({
+    search: z.string().trim().min(1).max(100).optional(),
+    status: collectionRequestStatusSchema.optional(),
+    page: z.coerce.number().int().min(1).max(100_000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    sortBy: z
+      .enum([
+        "createdAt",
+        "preferredPickupDate",
+        "confirmedPickupDate",
+        "collectionDate",
+        "status",
+        "requestNumber",
+      ])
+      .default("createdAt"),
+    sortOrder: z.enum(["asc", "desc"]).default("desc"),
+  })
+  .strict();
+
+export type AssignedCollectionRequestListQuery = z.infer<
+  typeof assignedCollectionRequestListQuerySchema
+>;
+
 export const assignedCollectionRequestIdSchema = z.object({
   id: objectIdSchema,
 });

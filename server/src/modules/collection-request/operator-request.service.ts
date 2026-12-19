@@ -1,6 +1,7 @@
 import CollectionRequestModel from "../../models/collection-request.model.js";
 import { notifyCollectionRequestEvent } from "../notification/notification.service.js";
 import type {
+  AssignedCollectionRequestListQuery,
   CollectAssignedCollectionRequestInput,
   RecordAssignedCollectionRecyclingInput,
   ScheduleAssignedCollectionRequestInput,
@@ -34,11 +35,45 @@ const assignedRequestPopulate = [
   { path: "collectionAreaId", select: "name" },
 ];
 
-export const getAssignedCollectionRequests = (operatorId: string) =>
-  CollectionRequestModel.find({ operatorId })
-    .select(assignedRequestProjection)
-    .populate(assignedRequestPopulate)
-    .sort({ createdAt: -1 });
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+export const getAssignedCollectionRequests = async (
+  operatorId: string,
+  query: AssignedCollectionRequestListQuery
+) => {
+  const filter: { operatorId: string; status?: string; requestNumber?: RegExp } =
+    { operatorId };
+
+  if (query.status !== undefined) {
+    filter.status = query.status;
+  }
+  if (query.search !== undefined) {
+    filter.requestNumber = new RegExp(escapeRegex(query.search), "i");
+  }
+
+  const sortDirection: 1 | -1 = query.sortOrder === "asc" ? 1 : -1;
+  const skip = (query.page - 1) * query.limit;
+  const [requests, total] = await Promise.all([
+    CollectionRequestModel.find(filter)
+      .select(assignedRequestProjection)
+      .populate(assignedRequestPopulate)
+      .sort({ [query.sortBy]: sortDirection, _id: sortDirection })
+      .skip(skip)
+      .limit(query.limit),
+    CollectionRequestModel.countDocuments(filter),
+  ]);
+
+  return {
+    requests,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
+};
 
 export const getAssignedCollectionRequestById = (
   requestId: string,

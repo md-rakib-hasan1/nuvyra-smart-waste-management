@@ -404,6 +404,7 @@ export const processVerifiedStripeEvent = async (
             {
               $set: {
                 status: "PAID",
+                paidAt: new Date(),
                 stripeCheckoutSessionId: checkoutSession.id,
                 ...(paymentIntentId
                   ? { stripePaymentIntentId: paymentIntentId }

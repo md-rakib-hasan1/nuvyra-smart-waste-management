@@ -3,26 +3,43 @@ import {
   createOperator,
   deleteOperator,
   DuplicateOperatorEmailError,
-  CollectionRecordCheckUnavailableError,
   getAllOperators,
   getOperatorById,
   OperatorNotFoundError,
   setOperatorActiveState,
   updateOperator,
 } from "./operator.service.js";
-import { operatorIdSchema } from "./operator.validation.js";
+import {
+  operatorDetailsQuerySchema,
+  operatorIdSchema,
+  operatorListQuerySchema,
+} from "./operator.validation.js";
 
 export const getAllOperatorsController = async (
-  _req: Request,
+  req: Request,
   res: Response
 ): Promise<void> => {
+  const parsedQuery = operatorListQuerySchema.safeParse(req.query);
+  if (!parsedQuery.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid Operator filters",
+      errors: parsedQuery.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
   try {
-    const operators = await getAllOperators();
+    const result = await getAllOperators(parsedQuery.data);
 
     res.status(200).json({
       success: true,
       message: "Operators retrieved successfully",
-      data: operators,
+      data: result.operators,
+      pagination: result.pagination,
     });
   } catch (error) {
     console.error(
@@ -50,8 +67,24 @@ export const getOperatorByIdController = async (
     return;
   }
 
+  const parsedQuery = operatorDetailsQuerySchema.safeParse(req.query);
+  if (!parsedQuery.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid Operator request pagination",
+      errors: parsedQuery.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
   try {
-    const operator = await getOperatorById(parsedParams.data.id);
+    const operator = await getOperatorById(
+      parsedParams.data.id,
+      parsedQuery.data
+    );
 
     if (!operator) {
       res.status(404).json({
@@ -194,21 +227,24 @@ export const deleteOperatorController = async (
   }
 
   try {
-    await deleteOperator(parsedParams.data.id);
+    const result = await deleteOperator(parsedParams.data.id);
+
+    res.status(200).json({
+      success: true,
+      message:
+        result.action === "deleted"
+          ? "Unused Operator permanently deleted"
+          : "Operator has collection records and was deactivated",
+      data:
+        result.action === "deactivated"
+          ? { action: result.action, operator: result.operator }
+          : { action: result.action },
+    });
   } catch (error) {
     if (error instanceof OperatorNotFoundError) {
       res.status(404).json({
         success: false,
         message: "Operator not found",
-      });
-      return;
-    }
-
-    if (error instanceof CollectionRecordCheckUnavailableError) {
-      res.status(501).json({
-        success: false,
-        message:
-          "Operator deletion is unavailable until collection records can be checked. No changes were made.",
       });
       return;
     }

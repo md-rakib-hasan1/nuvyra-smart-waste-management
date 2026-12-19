@@ -1,8 +1,11 @@
 import { APIError } from "better-auth";
 import { ObjectId, type Document } from "mongodb";
 import { getAuth, getAuthDatabase } from "../../config/auth.js";
+import CollectionRequestModel from "../../models/collection-request.model.js";
 import type {
   CreateOperatorInput,
+  OperatorDetailsQuery,
+  OperatorListQuery,
   UpdateOperatorInput,
 } from "./operator.validation.js";
 
@@ -29,30 +32,70 @@ const operatorProjection = {
 
 export class DuplicateOperatorEmailError extends Error {}
 export class OperatorNotFoundError extends Error {}
-export class CollectionRecordCheckUnavailableError extends Error {}
 
-export const getAllOperators = async () => {
-  const operators = await getAuthDatabase()
-    .collection<AuthUserDocument>("user")
-    .find({ role: "operator" }, { projection: operatorProjection })
-    .sort({ createdAt: -1 })
-    .toArray();
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-  return operators.map(
-    ({ _id, name, email, phoneNumber, role, isActive, createdAt, updatedAt }) => ({
-      id: _id.toHexString(),
-      name,
-      email,
-      phoneNumber: phoneNumber ?? null,
-      role,
-      isActive: isActive ?? true,
-      createdAt,
-      updatedAt,
-    })
-  );
+const toOperatorSummary = (operator: AuthUserDocument) => ({
+  id: operator._id.toHexString(),
+  name: operator.name,
+  email: operator.email,
+  phoneNumber: operator.phoneNumber ?? null,
+  role: operator.role,
+  isActive: operator.isActive ?? true,
+  createdAt: operator.createdAt,
+  updatedAt: operator.updatedAt,
+});
+
+type OperatorSummary = ReturnType<typeof toOperatorSummary>;
+type OperatorProfileResolver = (
+  id: string
+) => Promise<OperatorSummary | null>;
+
+export const getAllOperators = async (query: OperatorListQuery) => {
+  const filter: {
+    role: string;
+    isActive?: boolean | { $ne: boolean };
+    $or?: Array<{ name: RegExp } | { email: RegExp } | { phoneNumber: RegExp }>;
+  } = { role: "operator" };
+
+  if (query.isActive !== undefined) {
+    filter.isActive = query.isActive ? { $ne: false } : false;
+  }
+  if (query.search !== undefined) {
+    const search = new RegExp(escapeRegex(query.search), "i");
+    filter.$or = [
+      { name: search },
+      { email: search },
+      { phoneNumber: search },
+    ];
+  }
+
+  const sortDirection: 1 | -1 = query.sortOrder === "asc" ? 1 : -1;
+  const skip = (query.page - 1) * query.limit;
+  const users = getAuthDatabase().collection<AuthUserDocument>("user");
+  const [operators, total] = await Promise.all([
+    users
+      .find(filter, { projection: operatorProjection })
+      .sort({ [query.sortBy]: sortDirection, _id: sortDirection })
+      .skip(skip)
+      .limit(query.limit)
+      .toArray(),
+    users.countDocuments(filter),
+  ]);
+
+  return {
+    operators: operators.map(toOperatorSummary),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
 };
 
-export const getOperatorById = async (id: string) => {
+const getOperatorProfileById = async (id: string) => {
   const operator = await getAuthDatabase()
     .collection<AuthUserDocument>("user")
     .findOne(
@@ -64,15 +107,221 @@ export const getOperatorById = async (id: string) => {
     return null;
   }
 
+  return toOperatorSummary(operator);
+};
+
+const assignedRequestWeightProjection = [
+  {
+    $project: {
+      status: 1,
+      collectedWeightKg: {
+        $sum: {
+          $map: {
+            input: { $ifNull: ["$wasteCategories", []] },
+            as: "category",
+            in: { $ifNull: ["$$category.actualCollectedWeightKg", 0] },
+          },
+        },
+      },
+      recyclableWeightKg: {
+        $sum: {
+          $map: {
+            input: { $ifNull: ["$wasteCategories", []] },
+            as: "category",
+            in: {
+              $cond: [
+                {
+                  $eq: [
+                    "$$category.recycling.processingStatus",
+                    "PROCESSED",
+                  ],
+                },
+                {
+                  $ifNull: [
+                    "$$category.recycling.recyclableWeightKg",
+                    0,
+                  ],
+                },
+                0,
+              ],
+            },
+          },
+        },
+      },
+      nonRecyclableWeightKg: {
+        $sum: {
+          $map: {
+            input: { $ifNull: ["$wasteCategories", []] },
+            as: "category",
+            in: {
+              $cond: [
+                {
+                  $eq: [
+                    "$$category.recycling.processingStatus",
+                    "PROCESSED",
+                  ],
+                },
+                {
+                  $ifNull: [
+                    "$$category.recycling.nonRecyclableWeightKg",
+                    0,
+                  ],
+                },
+                0,
+              ],
+            },
+          },
+        },
+      },
+      hasCollectionDate: {
+        $eq: [{ $type: "$collectionDate" }, "date"],
+      },
+    },
+  },
+  {
+    $group: {
+      _id: null,
+      totalAssignedRequests: { $sum: 1 },
+      scheduledPickups: {
+        $sum: { $cond: [{ $eq: ["$status", "SCHEDULED"] }, 1, 0] },
+      },
+      collectedRequests: {
+        $sum: { $cond: ["$hasCollectionDate", 1, 0] },
+      },
+      completedRequests: {
+        $sum: { $cond: [{ $eq: ["$status", "COMPLETED"] }, 1, 0] },
+      },
+      collectedWeightKg: { $sum: "$collectedWeightKg" },
+      recyclableWeightKg: { $sum: "$recyclableWeightKg" },
+      nonRecyclableWeightKg: { $sum: "$nonRecyclableWeightKg" },
+    },
+  },
+];
+
+const assignedRequestListProjection = [
+  {
+    $project: {
+      _id: 0,
+      id: { $toString: "$_id" },
+      requestNumber: 1,
+      status: 1,
+      city: "$collectionAreaCity",
+      createdAt: 1,
+      preferredPickupDate: 1,
+      confirmedPickupDate: 1,
+      collectionDate: 1,
+      estimatedWasteKg: {
+        $sum: {
+          $map: {
+            input: { $ifNull: ["$wasteCategories", []] },
+            as: "category",
+            in: { $ifNull: ["$$category.estimatedWeightKg", 0] },
+          },
+        },
+      },
+      collectedWeightKg: {
+        $sum: {
+          $map: {
+            input: { $ifNull: ["$wasteCategories", []] },
+            as: "category",
+            in: { $ifNull: ["$$category.actualCollectedWeightKg", 0] },
+          },
+        },
+      },
+      recyclableWeightKg: {
+        $sum: {
+          $map: {
+            input: { $ifNull: ["$wasteCategories", []] },
+            as: "category",
+            in: {
+              $cond: [
+                {
+                  $eq: [
+                    "$$category.recycling.processingStatus",
+                    "PROCESSED",
+                  ],
+                },
+                {
+                  $ifNull: [
+                    "$$category.recycling.recyclableWeightKg",
+                    0,
+                  ],
+                },
+                0,
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
+];
+
+export const getOperatorById = async (
+  id: string,
+  query: OperatorDetailsQuery,
+  resolveOperatorProfile: OperatorProfileResolver = getOperatorProfileById
+) => {
+  const operator = await resolveOperatorProfile(id);
+  if (!operator) {
+    return null;
+  }
+
+  const filter = { operatorId: id };
+  const assignedRequestFilter: {
+    operatorId: string;
+    status?: string;
+    requestNumber?: RegExp;
+  } = { operatorId: id };
+
+  if (query.status !== undefined) {
+    assignedRequestFilter.status = query.status;
+  }
+  if (query.search !== undefined) {
+    assignedRequestFilter.requestNumber = new RegExp(
+      escapeRegex(query.search),
+      "i"
+    );
+  }
+
+  const sortDirection: 1 | -1 = query.sortOrder === "asc" ? 1 : -1;
+  const skip = (query.page - 1) * query.limit;
+  const [statisticsRows, assignedRequests, totalRequests] =
+    await Promise.all([
+      CollectionRequestModel.aggregate([
+        { $match: filter },
+        ...assignedRequestWeightProjection,
+      ]),
+      CollectionRequestModel.aggregate([
+        { $match: assignedRequestFilter },
+        ...assignedRequestListProjection,
+        { $sort: { [query.sortBy]: sortDirection, id: sortDirection } },
+        { $skip: skip },
+        { $limit: query.limit },
+      ]),
+      CollectionRequestModel.countDocuments(assignedRequestFilter),
+    ]);
+
+  const statistics = statisticsRows[0] ?? {
+    totalAssignedRequests: 0,
+    scheduledPickups: 0,
+    collectedRequests: 0,
+    completedRequests: 0,
+    collectedWeightKg: 0,
+    recyclableWeightKg: 0,
+    nonRecyclableWeightKg: 0,
+  };
+
   return {
-    id: operator._id.toHexString(),
-    name: operator.name,
-    email: operator.email,
-    phoneNumber: operator.phoneNumber ?? null,
-    role: operator.role,
-    isActive: operator.isActive ?? true,
-    createdAt: operator.createdAt,
-    updatedAt: operator.updatedAt,
+    ...operator,
+    statistics,
+    assignedRequests,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total: totalRequests,
+      totalPages: Math.ceil(totalRequests / query.limit),
+    },
   };
 };
 
@@ -100,7 +349,7 @@ export const updateOperator = async (
     return null;
   }
 
-  return getOperatorById(id);
+  return getOperatorProfileById(id);
 };
 
 export const setOperatorActiveState = async (
@@ -118,22 +367,57 @@ export const setOperatorActiveState = async (
     return null;
   }
 
-  return getOperatorById(id);
+  return getOperatorProfileById(id);
 };
 
-export const deleteOperator = async (id: string): Promise<never> => {
-  const operator = await getAuthDatabase()
-    .collection<AuthUserDocument>("user")
-    .findOne(
-      { _id: ObjectId.createFromHexString(id), role: "operator" },
-      { projection: { _id: 1 } }
-    );
+export const deleteOperator = async (
+  id: string,
+  resolveDatabase: typeof getAuthDatabase = getAuthDatabase
+): Promise<
+  | { action: "deleted" }
+  | { action: "deactivated"; operator: OperatorSummary }
+> => {
+  const users = resolveDatabase().collection<AuthUserDocument>("user");
+  const operatorId = ObjectId.createFromHexString(id);
+  const operator = await users.findOne(
+    { _id: operatorId, role: "operator" },
+    { projection: operatorProjection }
+  );
 
   if (!operator) {
     throw new OperatorNotFoundError();
   }
 
-  throw new CollectionRecordCheckUnavailableError();
+  const updatedAt = new Date();
+  const deactivation = await users.updateOne(
+    { _id: operatorId, role: "operator" },
+    { $set: { isActive: false, updatedAt } }
+  );
+  if (deactivation.matchedCount !== 1) {
+    throw new OperatorNotFoundError();
+  }
+
+  const assignedRequestCount = await CollectionRequestModel.countDocuments({
+    operatorId: id,
+  });
+
+  if (assignedRequestCount > 0) {
+    return {
+      action: "deactivated",
+      operator: { ...toOperatorSummary(operator), isActive: false, updatedAt },
+    };
+  }
+
+  const deletion = await users.deleteOne({
+    _id: operatorId,
+    role: "operator",
+    isActive: false,
+  });
+  if (deletion.deletedCount !== 1) {
+    throw new Error("Unable to permanently delete the unused Operator");
+  }
+
+  return { action: "deleted" };
 };
 
 export const createOperator = async (data: CreateOperatorInput) => {

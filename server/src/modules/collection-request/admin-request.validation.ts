@@ -12,9 +12,18 @@ const collectionRequestStatusSchema = z.enum([
   "REJECTED",
   "AWAITING_PAYMENT",
   "PAID",
+  "COMPLETED",
 ]);
 
 const paymentStatusSchema = z.enum(["UNPAID", "PAID"]);
+
+const requestSortFieldSchema = z.enum([
+  "createdAt",
+  "preferredPickupDate",
+  "confirmedPickupDate",
+  "status",
+  "requestNumber",
+]);
 
 export const collectionRequestIdSchema = z.object({
   id: objectIdSchema,
@@ -25,6 +34,10 @@ export const collectionRequestListQuerySchema = z
     search: z.string().trim().min(1).max(100).optional(),
     status: collectionRequestStatusSchema.optional(),
     paymentStatus: paymentStatusSchema.optional(),
+    page: z.coerce.number().int().min(1).max(100_000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    sortBy: requestSortFieldSchema.default("createdAt"),
+    sortOrder: z.enum(["asc", "desc"]).default("desc"),
   })
   .strict();
 

@@ -39,6 +39,54 @@ export const operatorIdSchema = z.object({
   id: z.string().regex(/^[\da-fA-F]{24}$/, "Invalid operator ID"),
 });
 
+export const operatorListQuerySchema = z
+  .object({
+    search: z.string().trim().min(1).max(100).optional(),
+    isActive: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+    page: z.coerce.number().int().min(1).max(100_000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    sortBy: z
+      .enum(["name", "email", "createdAt", "updatedAt"])
+      .default("createdAt"),
+    sortOrder: z.enum(["asc", "desc"]).default("desc"),
+  })
+  .strict();
+
+export const operatorDetailsQuerySchema = z
+  .object({
+    search: z.string().trim().min(1).max(100).optional(),
+    status: z.enum([
+      "REQUESTED",
+      "APPROVED",
+      "SCHEDULED",
+      "COLLECTED",
+      "REJECTED",
+      "AWAITING_PAYMENT",
+      "PAID",
+      "COMPLETED",
+    ]).optional(),
+    page: z.coerce.number().int().min(1).max(100_000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    sortBy: z
+      .enum([
+        "createdAt",
+        "preferredPickupDate",
+        "confirmedPickupDate",
+        "collectionDate",
+        "status",
+        "requestNumber",
+      ])
+      .default("createdAt"),
+    sortOrder: z.enum(["asc", "desc"]).default("desc"),
+  })
+  .strict();
+
+export type OperatorListQuery = z.infer<typeof operatorListQuerySchema>;
+export type OperatorDetailsQuery = z.infer<typeof operatorDetailsQuerySchema>;
+
 export const updateOperatorSchema = z
   .object({
     fullName: createOperatorSchema.shape.fullName.optional(),

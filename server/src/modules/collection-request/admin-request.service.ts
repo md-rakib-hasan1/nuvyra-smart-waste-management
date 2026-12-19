@@ -80,7 +80,25 @@ export const getCollectionRequests = async (
     filter.$or = [{ requestNumber: search }, { customerName: search }];
   }
 
-  return CollectionRequestModel.find(filter).sort({ createdAt: -1 });
+  const sortDirection: 1 | -1 = query.sortOrder === "asc" ? 1 : -1;
+  const skip = (query.page - 1) * query.limit;
+  const [requests, total] = await Promise.all([
+    CollectionRequestModel.find(filter)
+      .sort({ [query.sortBy]: sortDirection, _id: sortDirection })
+      .skip(skip)
+      .limit(query.limit),
+    CollectionRequestModel.countDocuments(filter),
+  ]);
+
+  return {
+    requests,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
 };
 
 export const getCollectionRequestById = async (id: string) => {
@@ -107,6 +125,29 @@ export const approveCollectionRequest = async (
 
   if (!updatedRequest) {
     throw new InvalidCollectionRequestStateError();
+  }
+
+  try {
+    await resolveActiveOperator(activeOperatorId);
+  } catch (error) {
+    const restoredRequest = await CollectionRequestModel.findOneAndUpdate(
+      {
+        _id: updatedRequest._id,
+        operatorId: activeOperatorId,
+        status: "APPROVED",
+      },
+      {
+        $set: { status: "REQUESTED" },
+        $unset: { operatorId: "" },
+      },
+      { new: true, runValidators: true }
+    );
+
+    if (!restoredRequest) {
+      throw new InvalidCollectionRequestStateError();
+    }
+
+    throw error;
   }
 
   await notifyCollectionRequestEvent("APPROVED", {
@@ -165,6 +206,29 @@ export const assignCollectionRequest = async (
 
   if (!updatedRequest) {
     throw new InvalidCollectionRequestStateError();
+  }
+
+  try {
+    await resolveActiveOperator(activeOperatorId);
+  } catch (error) {
+    const restoreUpdate = request.operatorId
+      ? { $set: { operatorId: request.operatorId } }
+      : { $unset: { operatorId: "" } };
+    const restoredRequest = await CollectionRequestModel.findOneAndUpdate(
+      {
+        _id: request._id,
+        operatorId: activeOperatorId,
+        status: { $in: REASSIGNABLE_STATUSES },
+      },
+      restoreUpdate,
+      { new: true, runValidators: true }
+    );
+
+    if (!restoredRequest) {
+      throw new InvalidCollectionRequestStateError();
+    }
+
+    throw error;
   }
 
   return updatedRequest;

@@ -1,13 +1,17 @@
 import type { Request, Response } from "express";
 import {
   createCollectionArea,
+  deleteOrDeactivateCollectionArea,
   getActiveCollectionAreas,
   getAllCollectionAreas,
   getCollectionAreaById,
   setCollectionAreaActiveState,
   updateCollectionArea,
 } from "./collection-area.service.js";
-import { collectionAreaIdSchema } from "./collection-area.validation.js";
+import {
+  collectionAreaIdSchema,
+  collectionAreaListQuerySchema,
+} from "./collection-area.validation.js";
 
 export const createCollectionAreaController = async (
   req: Request,
@@ -34,16 +38,30 @@ export const createCollectionAreaController = async (
 };
 
 export const getAllCollectionAreasController = async (
-  _req: Request,
+  req: Request,
   res: Response
 ): Promise<void> => {
+  const parsedQuery = collectionAreaListQuerySchema.safeParse(req.query);
+  if (!parsedQuery.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection area filters",
+      errors: parsedQuery.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
   try {
-    const areas = await getAllCollectionAreas();
+    const result = await getAllCollectionAreas(parsedQuery.data);
 
     res.status(200).json({
       success: true,
       message: "Collection areas retrieved successfully",
-      data: areas,
+      data: result.areas,
+      pagination: result.pagination,
     });
   } catch (error) {
     console.error(
@@ -236,9 +254,11 @@ export const deleteCollectionAreaController = async (
   }
 
   try {
-    const area = await getCollectionAreaById(parsedParams.data.id);
+    const result = await deleteOrDeactivateCollectionArea(
+      parsedParams.data.id
+    );
 
-    if (!area) {
+    if (!result) {
       res.status(404).json({
         success: false,
         message: "Collection area not found",
@@ -246,10 +266,13 @@ export const deleteCollectionAreaController = async (
       return;
     }
 
-    res.status(501).json({
-      success: false,
+    res.status(200).json({
+      success: true,
       message:
-        "Collection area deletion is unavailable until collection requests can be checked. No changes were made.",
+        result.action === "deleted"
+          ? "Collection area permanently deleted"
+          : "Collection area is referenced by collection requests and was deactivated",
+      data: { action: result.action, area: result.area },
     });
   } catch (error) {
     console.error(

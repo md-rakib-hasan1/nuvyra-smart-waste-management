@@ -20,6 +20,7 @@ import {
 import {
   assignedRecyclingCategoryParamsSchema,
   assignedCollectionRequestIdSchema,
+  assignedCollectionRequestListQuerySchema,
   type CollectAssignedCollectionRequestInput,
   type ScheduleAssignedCollectionRequestInput,
 } from "./operator-request.validation.js";
@@ -163,13 +164,32 @@ export const getAssignedCollectionRequestsController = async (
     return;
   }
 
+  const parsedQuery = assignedCollectionRequestListQuerySchema.safeParse(
+    req.query
+  );
+  if (!parsedQuery.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid assigned collection request filters",
+      errors: parsedQuery.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
   try {
-    const requests = await getAssignedCollectionRequests(req.user.id);
+    const result = await getAssignedCollectionRequests(
+      req.user.id,
+      parsedQuery.data
+    );
 
     res.status(200).json({
       success: true,
       message: "Assigned collection requests retrieved successfully",
-      data: requests,
+      data: result.requests,
+      pagination: result.pagination,
     });
   } catch (error) {
     console.error(

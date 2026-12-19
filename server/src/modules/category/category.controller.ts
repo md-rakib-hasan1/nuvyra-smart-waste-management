@@ -1,7 +1,11 @@
 import type { Request, Response } from "express";
-import { categoryIdSchema } from "./category.validation.js";
+import {
+  categoryIdSchema,
+  categoryListQuerySchema,
+} from "./category.validation.js";
 import {
   createCategory,
+  deleteOrDeactivateCategory,
   getAllCategories,
   updateCategory,
   getCategoryById,
@@ -52,16 +56,30 @@ export const createCategoryController = async (
 };
 
 export const getAllCategoriesController = async (
-  _req: Request,
+  req: Request,
   res: Response
 ): Promise<void> => {
+  const parsedQuery = categoryListQuerySchema.safeParse(req.query);
+  if (!parsedQuery.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid category filters",
+      errors: parsedQuery.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
   try {
-    const categories = await getAllCategories();
+    const result = await getAllCategories(parsedQuery.data);
 
     res.status(200).json({
       success: true,
       message: "Categories retrieved successfully",
-      data: categories,
+      data: result.categories,
+      pagination: result.pagination,
     });
   } catch (error) {
     console.error("Get categories error:", error);
@@ -298,9 +316,9 @@ export const deleteCategoryController = async (
   }
 
   try {
-    const category = await getCategoryById(parsedParams.data.id);
+    const result = await deleteOrDeactivateCategory(parsedParams.data.id);
 
-    if (!category) {
+    if (!result) {
       res.status(404).json({
         success: false,
         message: "Category not found",
@@ -308,10 +326,13 @@ export const deleteCategoryController = async (
       return;
     }
 
-    res.status(501).json({
-      success: false,
+    res.status(200).json({
+      success: true,
       message:
-        "Category deletion is unavailable until collection requests can be checked. No changes were made.",
+        result.action === "deleted"
+          ? "Category permanently deleted"
+          : "Category is referenced by collection records and was deactivated",
+      data: { action: result.action, category: result.category },
     });
   } catch (error) {
     console.error(

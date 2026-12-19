@@ -4,6 +4,22 @@ export const collectionAreaIdSchema = z.object({
   id: z.string().regex(/^[\da-fA-F]{24}$/, "Invalid collection area ID"),
 });
 
+export const collectionAreaListQuerySchema = z
+  .object({
+    search: z.string().trim().min(1).max(100).optional(),
+    isActive: z
+      .enum(["true", "false"])
+      .transform((value) => value === "true")
+      .optional(),
+    page: z.coerce.number().int().min(1).max(100_000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    sortBy: z
+      .enum(["name", "city", "createdAt", "updatedAt"])
+      .default("createdAt"),
+    sortOrder: z.enum(["asc", "desc"]).default("desc"),
+  })
+  .strict();
+
 export const createCollectionAreaSchema = z
   .object({
     name: z
@@ -32,6 +48,9 @@ export const updateCollectionAreaSchema = createCollectionAreaSchema
 
 export type CreateCollectionAreaInput = z.infer<
   typeof createCollectionAreaSchema
+>;
+export type CollectionAreaListQuery = z.infer<
+  typeof collectionAreaListQuerySchema
 >;
 export type UpdateCollectionAreaInput = z.infer<
   typeof updateCollectionAreaSchema

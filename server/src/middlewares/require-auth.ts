@@ -24,25 +24,29 @@ export const requireAuth = async (
     req.user = sessionData.user;
     req.authSession = sessionData.session;
 
-    if (
-      req.user.role === "operator" &&
-      ObjectId.isValid(req.user.id)
-    ) {
-      const inactiveOperator = await getAuthDatabase()
+    if (req.user.role === "operator") {
+      if (!ObjectId.isValid(req.user.id)) {
+        res.status(403).json({
+          success: false,
+          message: "Operator account is unavailable",
+        });
+        return;
+      }
+
+      const operator = await getAuthDatabase()
         .collection("user")
         .findOne(
           {
             _id: new ObjectId(req.user.id),
             role: "operator",
-            isActive: false,
           },
-          { projection: { _id: 1 } }
+          { projection: { _id: 1, isActive: 1 } }
         );
 
-      if (inactiveOperator) {
+      if (!operator || operator.isActive === false) {
         res.status(403).json({
           success: false,
-          message: "Operator account is deactivated",
+          message: "Operator account is unavailable or deactivated",
         });
         return;
       }

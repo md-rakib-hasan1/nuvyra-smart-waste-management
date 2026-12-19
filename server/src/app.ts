@@ -12,6 +12,7 @@ import paymentRouter from "./modules/payment/payment.route.js";
 import notificationRouter from "./modules/notification/notification.route.js";
 import imageUploadRouter from "./modules/upload/image-upload.route.js";
 import recyclingAssistantRouter from "./modules/recycling-assistant/recycling-assistant.route.js";
+import dashboardRouter from "./modules/dashboard/dashboard.route.js";
 import { validateRequest } from "./middlewares/validate-request.js";
 
 const app = express();
@@ -44,6 +45,7 @@ app.use(express.json());
 app.use("/api/notifications", notificationRouter);
 app.use("/api/uploads", imageUploadRouter);
 app.use("/api/recycling-assistant", recyclingAssistantRouter);
+app.use("/api/dashboard", dashboardRouter);
 
 // Health check
 app.get("/health", (_req, res) => {

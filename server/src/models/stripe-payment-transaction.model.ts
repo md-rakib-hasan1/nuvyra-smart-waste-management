@@ -16,6 +16,7 @@ interface StripePaymentTransaction {
   amountMinor: number;
   currency: string;
   status: StripePaymentTransactionStatus;
+  paidAt?: Date;
   processedWebhookEventIds: string[];
   createdAt: Date;
 }
@@ -55,6 +56,10 @@ const stripePaymentTransactionSchema =
         type: String,
         required: true,
         lowercase: true,
+      },
+      paidAt: {
+        type: Date,
+        index: true,
       },
       status: {
         type: String,
