@@ -1,6 +1,7 @@
 import CollectionRequestModel from "../../models/collection-request.model.js";
 import type {
   CollectAssignedCollectionRequestInput,
+  RecordAssignedCollectionRecyclingInput,
   ScheduleAssignedCollectionRequestInput,
 } from "./operator-request.validation.js";
 
@@ -53,6 +54,10 @@ export class AssignedCollectionRequestNotFoundError extends Error {}
 export class AssignedCollectionRequestStateError extends Error {}
 export class InvalidCollectionCategorySelectionError extends Error {}
 export class InvalidCollectedRequestFeeDataError extends Error {}
+export class InvalidRecyclingCategorySelectionError extends Error {}
+export class InvalidRecyclingWeightDataError extends Error {}
+export class RecyclingRecordAlreadyExistsError extends Error {}
+export class RecyclingRecordNotFoundError extends Error {}
 
 const getOwnedAssignedRequest = async (
   requestId: string,
@@ -72,6 +77,45 @@ const getOwnedAssignedRequest = async (
 
 const toUtcDate = (date: string): Date =>
   new Date(`${date}T00:00:00.000Z`);
+
+const toDecimalParts = (value: number): { units: bigint; scale: number } => {
+  const [coefficient, exponentText] = value.toString().toLowerCase().split("e");
+  const [whole, fraction = ""] = (coefficient ?? "0").split(".");
+  let units = BigInt(`${whole}${fraction}`);
+  let scale = fraction.length - Number(exponentText ?? 0);
+
+  if (scale < 0) {
+    units *= 10n ** BigInt(-scale);
+    scale = 0;
+  }
+
+  return { units, scale };
+};
+
+const weightsReconcile = (
+  recyclableWeightKg: number,
+  nonRecyclableWeightKg: number,
+  actualCollectedWeightKg: number
+): boolean => {
+  const weights: [
+    { units: bigint; scale: number },
+    { units: bigint; scale: number },
+    { units: bigint; scale: number },
+  ] = [
+    toDecimalParts(recyclableWeightKg),
+    toDecimalParts(nonRecyclableWeightKg),
+    toDecimalParts(actualCollectedWeightKg),
+  ];
+  const scale = Math.max(...weights.map(({ scale: decimalScale }) => decimalScale));
+  const multiplier = (decimalScale: number): bigint =>
+    10n ** BigInt(scale - decimalScale);
+
+  return (
+    weights[0].units * multiplier(weights[0].scale) +
+      weights[1].units * multiplier(weights[1].scale) ===
+    weights[2].units * multiplier(weights[2].scale)
+  );
+};
 
 export const scheduleAssignedCollectionRequest = async (
   requestId: string,
@@ -174,6 +218,208 @@ export const collectAssignedCollectionRequest = async (
         status: "COLLECTED",
       },
     },
+    { new: true, runValidators: true }
+  )
+    .select(assignedRequestProjection)
+    .populate(assignedRequestPopulate);
+
+  if (!updatedRequest) {
+    throw new AssignedCollectionRequestStateError();
+  }
+
+  return updatedRequest;
+};
+
+export const recordAssignedCollectionRecycling = async (
+  requestId: string,
+  operatorId: string,
+  data: RecordAssignedCollectionRecyclingInput
+) => {
+  const request = await getOwnedAssignedRequest(requestId, operatorId);
+
+  if (request.status !== "PAID") {
+    throw new AssignedCollectionRequestStateError();
+  }
+
+  const expectedCategoryIds = request.wasteCategories.map(({ categoryId }) =>
+    categoryId.toString().toLowerCase()
+  );
+  const submittedCategoryIds = data.wasteCategories.map(({ categoryId }) =>
+    categoryId.toLowerCase()
+  );
+  const expectedCategoryIdSet = new Set(expectedCategoryIds);
+  const submittedCategoryIdSet = new Set(submittedCategoryIds);
+
+  if (
+    expectedCategoryIdSet.size !== expectedCategoryIds.length ||
+    submittedCategoryIdSet.size !== submittedCategoryIds.length ||
+    expectedCategoryIdSet.size !== submittedCategoryIdSet.size ||
+    expectedCategoryIds.some(
+      (categoryId) => !submittedCategoryIdSet.has(categoryId)
+    )
+  ) {
+    throw new InvalidRecyclingCategorySelectionError();
+  }
+
+  if (request.wasteCategories.some(({ recycling }) => recycling !== undefined)) {
+    throw new RecyclingRecordAlreadyExistsError();
+  }
+
+  const submittedRecords = new Map(
+    data.wasteCategories.map((item) => [item.categoryId.toLowerCase(), item])
+  );
+  const pendingRecyclingUpdates: Record<
+    string,
+    {
+      recyclableWeightKg: number;
+      nonRecyclableWeightKg: number;
+      processingNotes?: string;
+      processingStatus: "PENDING";
+    }
+  > = {};
+  const actualWeightsUnchanged: Array<Record<string, number>> = [];
+
+  request.wasteCategories.forEach((category, index) => {
+    const recycling = submittedRecords.get(
+      category.categoryId.toString().toLowerCase()
+    );
+    const actualWeight = category.actualCollectedWeightKg;
+
+    if (
+      !recycling ||
+      typeof actualWeight !== "number" ||
+      !Number.isFinite(actualWeight) ||
+      actualWeight < 0 ||
+      !weightsReconcile(
+        recycling.recyclableWeightKg,
+        recycling.nonRecyclableWeightKg,
+        actualWeight
+      )
+    ) {
+      throw new InvalidRecyclingWeightDataError();
+    }
+
+    actualWeightsUnchanged.push({
+      [`wasteCategories.${index}.actualCollectedWeightKg`]: actualWeight,
+    });
+    pendingRecyclingUpdates[`wasteCategories.${index}.recycling`] = {
+      recyclableWeightKg: recycling.recyclableWeightKg,
+      nonRecyclableWeightKg: recycling.nonRecyclableWeightKg,
+      ...(recycling.processingNotes !== undefined
+        ? { processingNotes: recycling.processingNotes }
+        : {}),
+      processingStatus: "PENDING",
+    };
+  });
+
+  const noExistingRecyclingRecords = request.wasteCategories.map(
+    (_category, index) => ({
+      [`wasteCategories.${index}.recycling`]: { $exists: false },
+    })
+  );
+  const pendingRequest = await CollectionRequestModel.findOneAndUpdate(
+    {
+      _id: request._id,
+      operatorId,
+      status: "PAID",
+      $and: [...noExistingRecyclingRecords, ...actualWeightsUnchanged],
+    },
+    { $set: pendingRecyclingUpdates },
+    { new: true, runValidators: true }
+  );
+
+  if (!pendingRequest) {
+    throw new AssignedCollectionRequestStateError();
+  }
+
+  return pendingRequest;
+};
+
+export const processAssignedCollectionRecyclingCategory = async (
+  requestId: string,
+  operatorId: string,
+  categoryId: string
+) => {
+  const request = await getOwnedAssignedRequest(requestId, operatorId);
+
+  if (request.status !== "PAID") {
+    throw new AssignedCollectionRequestStateError();
+  }
+
+  const categoryIndex = request.wasteCategories.findIndex(
+    ({ categoryId: selectedCategoryId }) =>
+      selectedCategoryId.toString().toLowerCase() === categoryId.toLowerCase()
+  );
+
+  const category = request.wasteCategories[categoryIndex];
+
+  if (categoryIndex === -1 || !category) {
+    throw new InvalidRecyclingCategorySelectionError();
+  }
+
+  const recyclingRecord = category.recycling;
+
+  if (!recyclingRecord) {
+    throw new RecyclingRecordNotFoundError();
+  }
+
+  if (recyclingRecord.processingStatus === "PROCESSED") {
+    throw new RecyclingRecordAlreadyExistsError();
+  }
+
+  const updatedRequest = await CollectionRequestModel.findOneAndUpdate(
+    {
+      _id: request._id,
+      operatorId,
+      status: "PAID",
+      [`wasteCategories.${categoryIndex}.recycling.processingStatus`]:
+        "PENDING",
+    },
+    {
+      $set: {
+        [`wasteCategories.${categoryIndex}.recycling.processingStatus`]:
+          "PROCESSED",
+      },
+    },
+    { new: true, runValidators: true }
+  );
+
+  if (!updatedRequest) {
+    throw new AssignedCollectionRequestStateError();
+  }
+
+  return updatedRequest;
+};
+
+export const completeAssignedCollectionRequest = async (
+  requestId: string,
+  operatorId: string
+) => {
+  const request = await getOwnedAssignedRequest(requestId, operatorId);
+
+  if (
+    request.status !== "PAID" ||
+    request.wasteCategories.length === 0 ||
+    request.wasteCategories.some(
+      ({ recycling }) => recycling?.processingStatus !== "PROCESSED"
+    )
+  ) {
+    throw new AssignedCollectionRequestStateError();
+  }
+
+  const allCategoriesProcessed = request.wasteCategories.map(
+    (_category, index) => ({
+      [`wasteCategories.${index}.recycling.processingStatus`]: "PROCESSED",
+    })
+  );
+  const updatedRequest = await CollectionRequestModel.findOneAndUpdate(
+    {
+      _id: request._id,
+      operatorId,
+      status: "PAID",
+      $and: allCategoriesProcessed,
+    },
+    { $set: { status: "COMPLETED" } },
     { new: true, runValidators: true }
   )
     .select(assignedRequestProjection)

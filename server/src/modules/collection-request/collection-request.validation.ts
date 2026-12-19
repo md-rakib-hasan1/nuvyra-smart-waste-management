@@ -32,6 +32,10 @@ export const createCollectionRequestSchema = z
   })
   .strict();
 
+export const collectionRequestIdSchema = z.object({
+  id: objectIdSchema,
+});
+
 export type CreateCollectionRequestInput = z.infer<
   typeof createCollectionRequestSchema
 >;

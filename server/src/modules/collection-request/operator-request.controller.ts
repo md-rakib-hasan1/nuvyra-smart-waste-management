@@ -4,13 +4,21 @@ import {
   AssignedCollectionRequestStateError,
   calculateAndSaveFinalCollectionFee,
   collectAssignedCollectionRequest,
+  completeAssignedCollectionRequest,
   getAssignedCollectionRequestById,
   getAssignedCollectionRequests,
   InvalidCollectionCategorySelectionError,
   InvalidCollectedRequestFeeDataError,
+  InvalidRecyclingCategorySelectionError,
+  InvalidRecyclingWeightDataError,
+  processAssignedCollectionRecyclingCategory,
+  recordAssignedCollectionRecycling,
+  RecyclingRecordAlreadyExistsError,
+  RecyclingRecordNotFoundError,
   scheduleAssignedCollectionRequest,
 } from "./operator-request.service.js";
 import {
+  assignedRecyclingCategoryParamsSchema,
   assignedCollectionRequestIdSchema,
   type CollectAssignedCollectionRequestInput,
   type ScheduleAssignedCollectionRequestInput,
@@ -47,6 +55,40 @@ const handleWorkflowError = (error: unknown, res: Response): void => {
       success: false,
       message:
         "Final fee cannot be calculated until every collected weight and saved category price is valid",
+    });
+    return;
+  }
+
+  if (error instanceof InvalidRecyclingCategorySelectionError) {
+    res.status(400).json({
+      success: false,
+      message:
+        "Recycling details must be provided exactly once for every selected waste category",
+    });
+    return;
+  }
+
+  if (error instanceof InvalidRecyclingWeightDataError) {
+    res.status(400).json({
+      success: false,
+      message:
+        "Recyclable and non-recyclable weights must equal the saved collected weight for each category",
+    });
+    return;
+  }
+
+  if (error instanceof RecyclingRecordAlreadyExistsError) {
+    res.status(409).json({
+      success: false,
+      message: "Recycling details have already been recorded or processed",
+    });
+    return;
+  }
+
+  if (error instanceof RecyclingRecordNotFoundError) {
+    res.status(409).json({
+      success: false,
+      message: "Record recycling details before processing the category",
     });
     return;
   }
@@ -250,6 +292,121 @@ export const calculateAssignedRequestFinalFeeController = async (
       success: true,
       message: "Final collection fee calculated successfully",
       data: request,
+    });
+  } catch (error) {
+    handleWorkflowError(error, res);
+  }
+};
+
+export const recordAssignedCollectionRecyclingController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const parsedParams = assignedCollectionRequestIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection request ID",
+    });
+    return;
+  }
+
+  try {
+    await recordAssignedCollectionRecycling(
+      parsedParams.data.id,
+      req.user.id,
+      req.body
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Recycling details recorded successfully",
+    });
+  } catch (error) {
+    handleWorkflowError(error, res);
+  }
+};
+
+export const processAssignedCollectionRecyclingCategoryController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const parsedParams = assignedRecyclingCategoryParamsSchema.safeParse(
+    req.params
+  );
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection request or waste category ID",
+    });
+    return;
+  }
+
+  try {
+    await processAssignedCollectionRecyclingCategory(
+      parsedParams.data.id,
+      req.user.id,
+      parsedParams.data.categoryId
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Waste category recycling marked as processed",
+    });
+  } catch (error) {
+    handleWorkflowError(error, res);
+  }
+};
+
+export const completeAssignedCollectionRequestController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const parsedParams = assignedCollectionRequestIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection request ID",
+    });
+    return;
+  }
+
+  try {
+    await completeAssignedCollectionRequest(
+      parsedParams.data.id,
+      req.user.id
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Collection request completed successfully",
     });
   } catch (error) {
     handleWorkflowError(error, res);

@@ -7,6 +7,14 @@ interface CollectionRequestWasteCategory {
   description?: string;
   imageReference?: string;
   pricePerKgSnapshot: number;
+  recycling?: CollectionRequestWasteCategoryRecycling;
+}
+
+interface CollectionRequestWasteCategoryRecycling {
+  recyclableWeightKg: number;
+  nonRecyclableWeightKg: number;
+  processingNotes?: string;
+  processingStatus: "PENDING" | "PROCESSED";
 }
 
 interface CollectionRequest {
@@ -34,6 +42,33 @@ interface CollectionRequest {
   status: string;
   paymentStatus: string;
 }
+
+const wasteCategoryRecyclingSchema =
+  new Schema<CollectionRequestWasteCategoryRecycling>(
+    {
+      recyclableWeightKg: {
+        type: Number,
+        required: true,
+        min: [0, "Recyclable weight cannot be negative"],
+      },
+      nonRecyclableWeightKg: {
+        type: Number,
+        required: true,
+        min: [0, "Non-recyclable weight cannot be negative"],
+      },
+      processingNotes: {
+        type: String,
+        trim: true,
+      },
+      processingStatus: {
+        type: String,
+        enum: ["PENDING", "PROCESSED"],
+        default: "PENDING",
+        required: true,
+      },
+    },
+    { _id: false }
+  );
 
 const wasteCategorySchema = new Schema<CollectionRequestWasteCategory>(
   {
@@ -66,6 +101,9 @@ const wasteCategorySchema = new Schema<CollectionRequestWasteCategory>(
       type: Number,
       required: true,
       min: [0, "Price per kg cannot be negative"],
+    },
+    recycling: {
+      type: wasteCategoryRecyclingSchema,
     },
   },
   { _id: false }

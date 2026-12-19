@@ -1,8 +1,10 @@
 import type { Request, Response } from "express";
 import {
   createCollectionRequest,
+  getCustomerCollectionRequestById,
   InvalidCollectionRequestReferenceError,
 } from "./collection-request.service.js";
+import { collectionRequestIdSchema } from "./collection-request.validation.js";
 
 export const createCollectionRequestController = async (
   req: Request,
@@ -47,6 +49,59 @@ export const createCollectionRequestController = async (
     res.status(500).json({
       success: false,
       message: "Failed to create pickup request",
+    });
+  }
+};
+
+export const getCustomerCollectionRequestByIdController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const parsedParams = collectionRequestIdSchema.safeParse(req.params);
+
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection request ID",
+    });
+    return;
+  }
+
+  try {
+    const request = await getCustomerCollectionRequestById(
+      parsedParams.data.id,
+      req.user.id
+    );
+
+    if (!request) {
+      res.status(404).json({
+        success: false,
+        message: "Collection request not found",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Collection request retrieved successfully",
+      data: request,
+    });
+  } catch (error) {
+    console.error(
+      "Get customer collection request error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve collection request",
     });
   }
 };

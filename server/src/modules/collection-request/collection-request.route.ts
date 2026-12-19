@@ -12,13 +12,17 @@ import {
 import {
   calculateAssignedRequestFinalFeeController,
   collectAssignedCollectionRequestController,
+  completeAssignedCollectionRequestController,
   getAssignedCollectionRequestByIdController,
   getAssignedCollectionRequestsController,
+  processAssignedCollectionRecyclingCategoryController,
+  recordAssignedCollectionRecyclingController,
   scheduleAssignedCollectionRequestController,
 } from "./operator-request.controller.js";
 import {
   calculateFinalFeeBodySchema,
   collectAssignedCollectionRequestSchema,
+  recordAssignedCollectionRecyclingSchema,
   scheduleAssignedCollectionRequestSchema,
 } from "./operator-request.validation.js";
 import {
@@ -26,7 +30,10 @@ import {
   assignCollectionRequestSchema,
   rejectCollectionRequestSchema,
 } from "./admin-request.validation.js";
-import { createCollectionRequestController } from "./collection-request.controller.js";
+import {
+  createCollectionRequestController,
+  getCustomerCollectionRequestByIdController,
+} from "./collection-request.controller.js";
 import { createCollectionRequestSchema } from "./collection-request.validation.js";
 
 const router = Router();
@@ -37,6 +44,12 @@ router.post(
   requireRole("customer"),
   validateRequest(createCollectionRequestSchema),
   createCollectionRequestController
+);
+router.get(
+  "/mine/:id",
+  requireAuth,
+  requireRole("customer"),
+  getCustomerCollectionRequestByIdController
 );
 
 router.get(
@@ -71,6 +84,27 @@ router.patch(
   requireRole("operator"),
   validateRequest(calculateFinalFeeBodySchema),
   calculateAssignedRequestFinalFeeController
+);
+router.patch(
+  "/assigned/:id/recycling",
+  requireAuth,
+  requireRole("operator"),
+  validateRequest(recordAssignedCollectionRecyclingSchema),
+  recordAssignedCollectionRecyclingController
+);
+router.patch(
+  "/assigned/:id/recycling/:categoryId/process",
+  requireAuth,
+  requireRole("operator"),
+  validateRequest(calculateFinalFeeBodySchema),
+  processAssignedCollectionRecyclingCategoryController
+);
+router.patch(
+  "/assigned/:id/complete",
+  requireAuth,
+  requireRole("operator"),
+  validateRequest(calculateFinalFeeBodySchema),
+  completeAssignedCollectionRequestController
 );
 
 router.get(

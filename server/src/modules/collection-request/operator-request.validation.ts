@@ -8,6 +8,11 @@ export const assignedCollectionRequestIdSchema = z.object({
   id: objectIdSchema,
 });
 
+export const assignedRecyclingCategoryParamsSchema = z.object({
+  id: objectIdSchema,
+  categoryId: objectIdSchema,
+});
+
 export const scheduleAssignedCollectionRequestSchema = z
   .object({
     confirmedPickupDate: z.iso.date(),
@@ -40,8 +45,35 @@ export const collectAssignedCollectionRequestSchema = z
   })
   .strict();
 
+export const recordAssignedCollectionRecyclingSchema = z
+  .object({
+    wasteCategories: z
+      .array(
+        z
+          .object({
+            categoryId: objectIdSchema,
+            recyclableWeightKg: z.number().nonnegative().finite(),
+            nonRecyclableWeightKg: z.number().nonnegative().finite(),
+            processingNotes: z.string().trim().max(1000).optional(),
+          })
+          .strict()
+      )
+      .min(1)
+      .refine(
+        (categories) =>
+          new Set(
+            categories.map(({ categoryId }) => categoryId.toLowerCase())
+          ).size === categories.length,
+        "Each waste category can only be recorded once"
+      ),
+  })
+  .strict();
+
 export const calculateFinalFeeBodySchema = z.object({}).strict().optional();
 
+export type RecordAssignedCollectionRecyclingInput = z.infer<
+  typeof recordAssignedCollectionRecyclingSchema
+>;
 export type ScheduleAssignedCollectionRequestInput = z.infer<
   typeof scheduleAssignedCollectionRequestSchema
 >;

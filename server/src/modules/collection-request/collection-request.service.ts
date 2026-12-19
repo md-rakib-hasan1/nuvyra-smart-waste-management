@@ -115,3 +115,37 @@ export const createCollectionRequest = async (
     paymentStatus: "UNPAID",
   });
 };
+
+export const getCustomerCollectionRequestById = (
+  requestId: string,
+  customerId: string
+) =>
+  CollectionRequestModel.findOne({
+    _id: requestId,
+    customerId,
+  })
+    .select({
+      requestNumber: 1,
+      wasteCategories: 1,
+      collectionAreaId: 1,
+      collectionAreaCity: 1,
+      pickupAddress: 1,
+      preferredPickupDate: 1,
+      preferredTimeSlot: 1,
+      additionalInstructions: 1,
+      confirmedPickupDate: 1,
+      confirmedPickupTimeSlot: 1,
+      collectionProofImageReference: 1,
+      collectionNotes: 1,
+      collectionDate: 1,
+      estimatedCollectionFee: 1,
+      finalCollectionFee: 1,
+      status: 1,
+      paymentStatus: 1,
+      createdAt: 1,
+      updatedAt: 1,
+    })
+    .populate([
+      { path: "wasteCategories.categoryId", select: "name" },
+      { path: "collectionAreaId", select: "name city" },
+    ]);
