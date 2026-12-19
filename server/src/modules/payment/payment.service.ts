@@ -8,6 +8,10 @@ import {
 } from "../../config/stripe.js";
 import CollectionRequestModel from "../../models/collection-request.model.js";
 import StripePaymentTransactionModel from "../../models/stripe-payment-transaction.model.js";
+import {
+  logNotificationDeliveryFailure,
+  notifyCollectionRequestEvent,
+} from "../notification/notification.service.js";
 
 export class PaymentRequestNotFoundError extends Error {}
 export class PaymentRequestNotEligibleError extends Error {}
@@ -19,6 +23,38 @@ export class StripePaymentProcessingError extends Error {
     this.name = "StripePaymentProcessingError";
   }
 }
+
+const notifyPaymentCompletedSafely = async (
+  request: {
+    requestId: string;
+    requestNumber: string;
+    customerId: string;
+  }
+): Promise<void> => {
+  let operatorId: string | undefined;
+
+  try {
+    const paidRequest = await CollectionRequestModel.findById(
+      request.requestId
+    ).select({ operatorId: 1 });
+
+    operatorId = paidRequest?.operatorId?.toString();
+  } catch (error) {
+    logNotificationDeliveryFailure("payment_completed", error);
+  }
+
+  try {
+    await notifyCollectionRequestEvent(
+      "PAYMENT_COMPLETED",
+      {
+        ...request,
+        ...(operatorId ? { operatorId } : {}),
+      }
+    );
+  } catch (error) {
+    logNotificationDeliveryFailure("payment_completed", error);
+  }
+};
 
 const transactionStatusProjection = {
   status: 1,
@@ -241,6 +277,13 @@ export const processVerifiedStripeEvent = async (
   }
 
   const session = await mongoose.startSession();
+  let paymentNotification:
+    | {
+        requestId: string;
+        requestNumber: string;
+        customerId: string;
+      }
+    | undefined;
 
   try {
     await session.withTransaction(async () => {
@@ -377,6 +420,12 @@ export const processVerifiedStripeEvent = async (
           );
         }
 
+        paymentNotification = {
+          requestId: transaction.requestId.toString(),
+          requestNumber: transaction.requestNumber,
+          customerId: transaction.customerId,
+        };
+
         return;
       }
 
@@ -410,6 +459,10 @@ export const processVerifiedStripeEvent = async (
         }
       }
     });
+
+    if (paymentNotification) {
+      await notifyPaymentCompletedSafely(paymentNotification);
+    }
   } finally {
     await session.endSession();
   }

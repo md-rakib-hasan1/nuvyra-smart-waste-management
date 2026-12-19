@@ -1,6 +1,7 @@
 import { ObjectId, type Document } from "mongodb";
 import { getAuthDatabase } from "../../config/auth.js";
 import CollectionRequestModel from "../../models/collection-request.model.js";
+import { notifyCollectionRequestEvent } from "../notification/notification.service.js";
 import type { CollectionRequestListQuery } from "./admin-request.validation.js";
 
 interface AuthOperatorDocument extends Document {
@@ -108,6 +109,15 @@ export const approveCollectionRequest = async (
     throw new InvalidCollectionRequestStateError();
   }
 
+  await notifyCollectionRequestEvent("APPROVED", {
+    requestId: updatedRequest._id.toString(),
+    requestNumber: updatedRequest.requestNumber,
+    customerId: updatedRequest.customerId,
+    ...(updatedRequest.operatorId
+      ? { operatorId: updatedRequest.operatorId }
+      : {}),
+  });
+
   return updatedRequest;
 };
 
@@ -130,6 +140,12 @@ export const rejectCollectionRequest = async (
   if (!updatedRequest) {
     throw new InvalidCollectionRequestStateError();
   }
+
+  await notifyCollectionRequestEvent("REJECTED", {
+    requestId: updatedRequest._id.toString(),
+    requestNumber: updatedRequest.requestNumber,
+    customerId: updatedRequest.customerId,
+  });
 
   return updatedRequest;
 };

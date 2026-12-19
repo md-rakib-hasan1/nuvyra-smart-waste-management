@@ -41,7 +41,8 @@ const wasteCategorySchema = new Schema<WasteCategory>(
 
     imageUrl: {
       type: String,
-      default: "",
+      required: [true, "Category image is required"],
+      trim: true,
     },
 
     isActive: {

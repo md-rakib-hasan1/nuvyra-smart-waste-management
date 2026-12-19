@@ -1,4 +1,5 @@
 import CollectionRequestModel from "../../models/collection-request.model.js";
+import { notifyCollectionRequestEvent } from "../notification/notification.service.js";
 import type {
   CollectAssignedCollectionRequestInput,
   RecordAssignedCollectionRecyclingInput,
@@ -146,6 +147,13 @@ export const scheduleAssignedCollectionRequest = async (
     throw new AssignedCollectionRequestStateError();
   }
 
+  await notifyCollectionRequestEvent("PICKUP_SCHEDULED", {
+    requestId: request._id.toString(),
+    requestNumber: request.requestNumber,
+    customerId: request.customerId,
+    operatorId,
+  });
+
   return updatedRequest;
 };
 
@@ -226,6 +234,13 @@ export const collectAssignedCollectionRequest = async (
   if (!updatedRequest) {
     throw new AssignedCollectionRequestStateError();
   }
+
+  await notifyCollectionRequestEvent("WASTE_COLLECTED", {
+    requestId: request._id.toString(),
+    requestNumber: request.requestNumber,
+    customerId: request.customerId,
+    operatorId,
+  });
 
   return updatedRequest;
 };
@@ -428,6 +443,13 @@ export const completeAssignedCollectionRequest = async (
   if (!updatedRequest) {
     throw new AssignedCollectionRequestStateError();
   }
+
+  await notifyCollectionRequestEvent("REQUEST_COMPLETED", {
+    requestId: request._id.toString(),
+    requestNumber: request.requestNumber,
+    customerId: request.customerId,
+    operatorId,
+  });
 
   return updatedRequest;
 };

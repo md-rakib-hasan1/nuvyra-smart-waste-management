@@ -9,6 +9,9 @@ import { customerRegistrationSchema } from "./modules/customer/customer.validati
 import collectionRequestRouter from "./modules/collection-request/collection-request.route.js";
 import operatorRouter from "./modules/operator/operator.route.js";
 import paymentRouter from "./modules/payment/payment.route.js";
+import notificationRouter from "./modules/notification/notification.route.js";
+import imageUploadRouter from "./modules/upload/image-upload.route.js";
+import recyclingAssistantRouter from "./modules/recycling-assistant/recycling-assistant.route.js";
 import { validateRequest } from "./middlewares/validate-request.js";
 
 const app = express();
@@ -38,6 +41,9 @@ app.all("/api/auth/*splat", handleAuthRequest);
 app.use("/api/payments", paymentRouter);
 
 app.use(express.json());
+app.use("/api/notifications", notificationRouter);
+app.use("/api/uploads", imageUploadRouter);
+app.use("/api/recycling-assistant", recyclingAssistantRouter);
 
 // Health check
 app.get("/health", (_req, res) => {

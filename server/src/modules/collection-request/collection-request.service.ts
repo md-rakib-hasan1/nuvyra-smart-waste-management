@@ -3,6 +3,7 @@ import { Types } from "mongoose";
 import CollectionAreaModel from "../../models/collection-area.model.js";
 import CollectionRequestModel from "../../models/collection-request.model.js";
 import WasteCategoryModel from "../../models/waste-category.model.js";
+import { notifyAdminsOfNewCollectionRequest } from "../notification/notification.service.js";
 import type { CreateCollectionRequestInput } from "./collection-request.validation.js";
 
 export interface AuthenticatedCustomer {
@@ -95,7 +96,7 @@ export const createCollectionRequest = async (
     };
   });
 
-  return CollectionRequestModel.create({
+  const collectionRequest = await CollectionRequestModel.create({
     requestNumber: `NUV-${randomUUID().toUpperCase()}`,
     customerId: customer.id,
     customerName: customer.name,
@@ -114,6 +115,13 @@ export const createCollectionRequest = async (
     status: "REQUESTED",
     paymentStatus: "UNPAID",
   });
+
+  await notifyAdminsOfNewCollectionRequest({
+    requestId: collectionRequest._id.toString(),
+    requestNumber: collectionRequest.requestNumber,
+  });
+
+  return collectionRequest;
 };
 
 export const getCustomerCollectionRequestById = (
