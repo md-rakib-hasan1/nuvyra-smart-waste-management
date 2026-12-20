@@ -8,7 +8,17 @@ export const metadata: Metadata = {
     "Sign in to NUVYRA to send collection requests and follow your pickups.",
 };
 
-export default function LoginPage() {
+// The login page reads `searchParams` (OAuth callback flags), so it renders
+// per request instead of being prerendered.
+export const instant = false;
+
+export default async function LoginPage({
+  searchParams,
+}: PageProps<"/login">) {
+  const query = await searchParams;
+  const google = typeof query.google === "string" ? query.google : undefined;
+  const error = typeof query.error === "string" ? query.error : undefined;
+
   return (
     <main className="flex-1">
       <section className="mx-auto w-full max-w-xl px-4 py-16 sm:px-6 sm:py-20">
@@ -24,7 +34,7 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <LoginForm />
+        <LoginForm google={google} error={error} />
 
         <p className="mt-6 text-center text-sm text-muted-foreground">
           New to NUVYRA?{" "}

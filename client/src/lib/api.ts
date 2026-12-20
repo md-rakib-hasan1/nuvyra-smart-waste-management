@@ -15,6 +15,11 @@ export interface ApiRequestOptions {
   token?: string;
   /** Fetch cache mode. Defaults to `no-store`, matching existing API reads. */
   cache?: RequestCache;
+  /**
+   * Fetch credentials mode (e.g. `"include"` to send and store cookies on
+   * cross-origin requests). Omitted to keep fetch's default (`"same-origin"`).
+   */
+  credentials?: RequestCredentials;
 }
 
 /** A field-level validation error from Express `{ errors: [...] }`. */
@@ -116,6 +121,8 @@ function createApiError(
  *
  * - Adds `Content-Type: application/json` when a `body` is given.
  * - Adds `Authorization: Bearer <token>` when a `token` is given.
+ * - Passes `credentials` through to `fetch` when given (e.g. `"include"` to
+ *   send and store cookies on cross-origin requests).
  * - Empty response bodies resolve to `undefined`.
  * - Non-2xx responses reject with {@link ApiError}; invalid JSON in a 2xx
  *   response also rejects with {@link ApiError}. Network failures reject
@@ -125,7 +132,8 @@ export async function apiFetch<T = unknown>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
-  const { method = "GET", body, token, cache = "no-store" } = options;
+  const { method = "GET", body, token, cache = "no-store", credentials } =
+    options;
 
   const apiBaseUrl =
     process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:5000";
@@ -140,6 +148,9 @@ export async function apiFetch<T = unknown>(
   }
 
   const init: RequestInit = { method, headers, cache };
+  if (credentials !== undefined) {
+    init.credentials = credentials;
+  }
   if (body !== undefined) {
     init.body = JSON.stringify(body);
   }
