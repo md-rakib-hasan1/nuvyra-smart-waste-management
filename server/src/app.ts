@@ -1,6 +1,7 @@
 
 import express from "express";
 import type { NextFunction, Request, Response } from "express";
+import cors from "cors";
 import { toNodeHandler } from "better-auth/node";
 import { getAuth } from "./config/auth.js";
 import categoryRouter from "./modules/category/category.route.js";
@@ -16,6 +17,42 @@ import dashboardRouter from "./modules/dashboard/dashboard.route.js";
 import { validateRequest } from "./middlewares/validate-request.js";
 
 const app = express();
+
+const developmentFrontendOrigin = "http://localhost:3000";
+
+const buildAllowedOrigins = (): string[] => {
+  const configuredOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+
+  const allowedOrigins = new Set(configuredOrigins);
+
+  if (process.env.NODE_ENV !== "production") {
+    allowedOrigins.add(developmentFrontendOrigin);
+  }
+
+  return [...allowedOrigins];
+};
+
+const allowedOrigins = buildAllowedOrigins();
+
+const corsOptions: cors.CorsOptions = {
+  // Static allowlist (not an origin callback): cors then answers every OPTIONS
+  // preflight itself with 204, omitting Access-Control-Allow-Origin for
+  // unlisted origins so the browser rejects them, instead of letting the
+  // preflight fall through to the route handlers below. Requests with no
+  // Origin header (curl, server-to-server) get no CORS headers and continue
+  // to the existing route guards unchanged.
+  origin: allowedOrigins,
+  credentials: true,
+  methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Authorization", "Content-Type"],
+};
+
+// CORS runs before Better Auth and every API route so preflight OPTIONS
+// requests are answered here and never reach the route handlers.
+app.use(cors(corsOptions));
 
 const handleAuthRequest = async (
   req: Request,
