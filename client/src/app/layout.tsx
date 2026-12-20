@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { PublicFooter } from "@/components/layout/footer";
 import { PublicNavbar } from "@/components/layout/navbar";
+import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <PublicNavbar />
         {children}
         <PublicFooter />
+        <Toaster />
       </body>
     </html>
   );
