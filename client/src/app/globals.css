@@ -2,26 +2,37 @@
 
 :root {
   color-scheme: light;
-  --background: oklch(0.985 0.006 286);
-  --foreground: oklch(0.22 0.028 280);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.028 280);
-  --primary: oklch(0.47 0.19 278);
-  --primary-foreground: oklch(0.99 0.006 286);
-  --secondary: oklch(0.93 0.035 284);
-  --secondary-foreground: oklch(0.3 0.075 280);
-  --muted: oklch(0.955 0.011 284);
-  --muted-foreground: oklch(0.47 0.025 280);
-  --accent: oklch(0.91 0.045 215);
-  --accent-foreground: oklch(0.29 0.07 230);
-  --border: oklch(0.89 0.018 280);
-  --input: oklch(0.86 0.025 280);
-  --ring: oklch(0.58 0.15 278);
-  --destructive: oklch(0.58 0.22 28);
+  --brand-deep-pine: #142d2a;
+  --brand-emerald: #246b53;
+  --brand-acid-lime: #c5f17a;
+  --brand-cloud: #f5f7f2;
+  --brand-ink: #25332d;
+  --background: var(--brand-cloud);
+  --foreground: var(--brand-ink);
+  --card: #ffffff;
+  --card-foreground: var(--brand-ink);
+  --primary: var(--brand-emerald);
+  --primary-foreground: var(--brand-cloud);
+  --secondary: #e4ece5;
+  --secondary-foreground: var(--brand-deep-pine);
+  --muted: #e9eee9;
+  --muted-foreground: #52645a;
+  --accent: var(--brand-acid-lime);
+  --accent-foreground: var(--brand-deep-pine);
+  --border: #d8e2d9;
+  --input: #d0ddd3;
+  --ring: var(--brand-emerald);
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
   --radius: 0.875rem;
 }
 
 @theme inline {
+  --color-deep-pine: var(--brand-deep-pine);
+  --color-emerald: var(--brand-emerald);
+  --color-acid-lime: var(--brand-acid-lime);
+  --color-cloud: var(--brand-cloud);
+  --color-ink: var(--brand-ink);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -38,6 +49,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-geist-sans);
@@ -50,22 +62,23 @@
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --background: oklch(0.19 0.025 280);
-    --foreground: oklch(0.96 0.01 280);
-    --card: oklch(0.23 0.03 281);
-    --card-foreground: oklch(0.96 0.01 280);
-    --primary: oklch(0.72 0.14 278);
-    --primary-foreground: oklch(0.2 0.04 281);
-    --secondary: oklch(0.32 0.05 281);
-    --secondary-foreground: oklch(0.94 0.02 281);
-    --muted: oklch(0.27 0.025 281);
-    --muted-foreground: oklch(0.75 0.02 280);
-    --accent: oklch(0.32 0.07 220);
-    --accent-foreground: oklch(0.93 0.035 215);
-    --border: oklch(0.35 0.03 280);
-    --input: oklch(0.36 0.03 280);
-    --ring: oklch(0.73 0.13 278);
-    --destructive: oklch(0.704 0.191 22.216);
+    --background: var(--brand-deep-pine);
+    --foreground: var(--brand-cloud);
+    --card: #1b3933;
+    --card-foreground: var(--brand-cloud);
+    --primary: var(--brand-emerald);
+    --primary-foreground: var(--brand-cloud);
+    --secondary: #25483e;
+    --secondary-foreground: var(--brand-cloud);
+    --muted: #203b35;
+    --muted-foreground: #c0cec4;
+    --accent: var(--brand-acid-lime);
+    --accent-foreground: var(--brand-deep-pine);
+    --border: #36554b;
+    --input: #3a5a50;
+    --ring: var(--brand-acid-lime);
+    --destructive: #fca5a5;
+    --destructive-foreground: var(--brand-deep-pine);
   }
 }
 
