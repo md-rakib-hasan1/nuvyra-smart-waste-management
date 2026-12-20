@@ -14,8 +14,8 @@ export interface PublicFooterProps {
 const quickLinks = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about" },
-  { label: "Services", href: "/services" },
-  { label: "Categories", href: "/waste-categories" },
+  { label: "Our Services", href: "/services" },
+  { label: "Waste Categories", href: "/waste-categories" },
 ] as const;
 
 export function PublicFooter({ categories = [] }: PublicFooterProps) {
@@ -25,18 +25,48 @@ export function PublicFooter({ categories = [] }: PublicFooterProps) {
         <section aria-labelledby="footer-brand">
           <Link
             href="/"
-            className="inline-flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label="NUVYRA home"
+            className="inline-flex items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
             <span
               aria-hidden="true"
-              className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-lg font-bold text-primary-foreground shadow-sm"
+              className="grid size-11 place-items-center rounded-2xl border border-border bg-secondary/60 shadow-sm"
             >
-              N
+              <svg
+                viewBox="0 0 40 40"
+                fill="none"
+                className="size-7 text-primary"
+              >
+                <path
+                  d="M31.7 7.5C21.2 7.8 12.1 11.1 9.4 19.2c-1.7 5.1 1.1 9.2 5.8 8.8 8.1-.7 14.4-9.4 16.5-20.5Z"
+                  className="fill-primary/10"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M9 32.5c4.2-6.5 10.5-12.5 19.4-18.7M16.2 25.4c-.5-1.7-.5-3.3-.1-4.9m6.7.1c1.8.1 3.3.8 4.7 1.9"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M8 16.2a13.6 13.6 0 0 1 4.1-6.8"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="m9.1 8.8 3.4.1-.9 3.2"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+                <circle cx="30.6" cy="10" r="2" className="fill-accent" />
+              </svg>
             </span>
-            <span
-              id="footer-brand"
-              className="text-lg font-semibold tracking-tight"
-            >
+            <span id="footer-brand" className="text-lg font-bold tracking-[0.14em] sm:text-xl">
               NUVYRA
             </span>
           </Link>

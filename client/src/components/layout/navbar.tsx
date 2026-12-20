@@ -29,8 +29,8 @@ export type PublicNavbarProps =
 const publicLinks = [
   { label: "Home", href: "/" },
   { label: "About Us", href: "/about" },
-  { label: "Services", href: "/services" },
-  { label: "Categories", href: "/waste-categories" },
+  { label: "Our Services", href: "/services" },
+  { label: "Waste Categories", href: "/waste-categories" },
 ] as const;
 
 const dashboardDestinations: Record<AuthRole, string> = {
@@ -44,15 +44,47 @@ function Brand() {
     <Link
       href="/"
       aria-label="NUVYRA home"
-      className="inline-flex shrink-0 items-center gap-2.5 rounded-lg"
+      className="inline-flex shrink-0 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
       <span
         aria-hidden="true"
-        className="grid size-10 place-items-center rounded-xl bg-gradient-to-br from-primary to-accent text-lg font-bold text-primary-foreground shadow-sm"
+        className="grid size-11 place-items-center rounded-2xl border border-border bg-secondary/60 shadow-sm"
       >
-        N
+        <svg
+          viewBox="0 0 40 40"
+          fill="none"
+          className="size-7 text-primary"
+        >
+          <path
+            d="M31.7 7.5C21.2 7.8 12.1 11.1 9.4 19.2c-1.7 5.1 1.1 9.2 5.8 8.8 8.1-.7 14.4-9.4 16.5-20.5Z"
+            className="fill-primary/10"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M9 32.5c4.2-6.5 10.5-12.5 19.4-18.7M16.2 25.4c-.5-1.7-.5-3.3-.1-4.9m6.7.1c1.8.1 3.3.8 4.7 1.9"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="M8 16.2a13.6 13.6 0 0 1 4.1-6.8"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+          />
+          <path
+            d="m9.1 8.8 3.4.1-.9 3.2"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="30.6" cy="10" r="2" className="fill-accent" />
+        </svg>
       </span>
-      <span className="text-lg font-semibold tracking-tight text-foreground">
+      <span className="text-lg font-bold tracking-[0.14em] text-foreground sm:text-xl">
         NUVYRA
       </span>
     </Link>
@@ -101,11 +133,11 @@ function ProfileMenu({
     <details
       ref={detailsRef}
       onKeyDown={closeOnEscape}
-      className="group relative w-full md:w-auto"
+      className="group relative w-full lg:w-auto"
     >
       <summary
         aria-label={`Profile menu for ${displayName}`}
-        className="flex min-h-11 w-full cursor-pointer list-none items-center gap-2 rounded-xl px-2 py-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden md:w-auto"
+        className="flex min-h-11 w-full cursor-pointer list-none items-center gap-2 rounded-xl px-2 py-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden lg:w-auto"
       >
         <span
           aria-hidden="true"
@@ -113,7 +145,7 @@ function ProfileMenu({
         >
           {initials}
         </span>
-        <span className="min-w-0 flex-1 md:max-w-36">
+        <span className="min-w-0 flex-1 lg:max-w-36">
           <span className="block truncate text-sm font-medium text-foreground">
             {displayName}
           </span>
@@ -121,12 +153,23 @@ function ProfileMenu({
             {user.email}
           </span>
         </span>
-        <span aria-hidden="true" className="text-xs text-muted-foreground">
-          v
-        </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 16 16"
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+          fill="none"
+        >
+          <path
+            d="m4 6 4 4 4-4"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
       </summary>
-      <div className="mt-2 grid gap-1 rounded-xl border border-border bg-card p-2 shadow-lg md:absolute md:right-0 md:top-full md:z-50 md:mt-2 md:w-56">
-        <div className="border-b border-border px-3 py-2 md:hidden">
+      <div className="mt-2 grid gap-1 rounded-xl border border-border bg-card p-2 shadow-lg lg:absolute lg:right-0 lg:top-full lg:z-50 lg:mt-2 lg:w-56">
+        <div className="border-b border-border px-3 py-2 lg:hidden">
           <p className="truncate text-sm font-medium text-foreground">
             {displayName}
           </p>
@@ -165,17 +208,17 @@ function AccountControls({
 }) {
   const layoutClass = mobile
     ? "flex flex-col gap-2"
-    : "hidden items-center gap-2 md:flex";
+    : "hidden items-center gap-2 lg:flex";
 
   if (!props.user) {
     return (
       <div className={layoutClass}>
-        <Button asChild variant="ghost" className="w-full md:w-auto">
+        <Button asChild variant="ghost" className="w-full lg:w-auto">
           <Link href="/login" onClick={onNavigate}>
             Login
           </Link>
         </Button>
-        <Button asChild className="w-full md:w-auto">
+        <Button asChild className="w-full lg:w-auto">
           <Link href="/register" onClick={onNavigate}>
             Register
           </Link>
@@ -186,7 +229,7 @@ function AccountControls({
 
   return (
     <div className={layoutClass}>
-      <Button asChild variant="secondary" className="w-full md:w-auto">
+      <Button asChild variant="secondary" className="w-full lg:w-auto">
         <Link
           href={dashboardDestinations[props.user.role]}
           onClick={onNavigate}
@@ -207,16 +250,25 @@ function AccountControls({
 export function PublicNavbar(props: PublicNavbarProps = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const firstMobileLinkRef = useRef<HTMLAnchorElement>(null);
+  const restoreToggleFocusOnCloseRef = useRef(false);
 
   useEffect(() => {
     if (!mobileMenuOpen) {
+      if (restoreToggleFocusOnCloseRef.current) {
+        restoreToggleFocusOnCloseRef.current = false;
+        mobileMenuButtonRef.current?.focus();
+      }
       return;
     }
 
+    firstMobileLinkRef.current?.focus();
+
     function closeOnEscape(event: globalThis.KeyboardEvent) {
       if (event.key === "Escape") {
+        event.preventDefault();
+        restoreToggleFocusOnCloseRef.current = true;
         setMobileMenuOpen(false);
-        mobileMenuButtonRef.current?.focus();
       }
     }
 
@@ -230,18 +282,18 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6 lg:px-8">
         <Brand />
 
         <nav
           aria-label="Primary navigation"
-          className="hidden items-center gap-1 md:flex"
+          className="hidden items-center gap-0.5 lg:flex"
         >
           {publicLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className="rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-3"
             >
               {link.label}
             </Link>
@@ -255,13 +307,18 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
           type="button"
           variant="outline"
           size="icon"
-          className="md:hidden"
-          aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
+          className="lg:hidden"
+          aria-label={
+            mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+          }
           aria-expanded={mobileMenuOpen}
           aria-controls="public-mobile-navigation"
           onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
         >
-          <span aria-hidden="true" className="flex size-5 flex-col justify-center gap-1">
+          <span
+            aria-hidden="true"
+            className="flex size-5 flex-col justify-center gap-1"
+          >
             <span
               className={`h-0.5 w-full rounded bg-current transition-transform ${
                 mobileMenuOpen ? "translate-y-1.5 rotate-45" : ""
@@ -281,18 +338,22 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
         </Button>
       </div>
 
-      {mobileMenuOpen && (
-        <div
-          id="public-mobile-navigation"
-          className="border-t border-border bg-background px-4 py-4 shadow-lg sm:px-6 md:hidden"
-        >
+      <div
+        id="public-mobile-navigation"
+        hidden={!mobileMenuOpen}
+        inert={!mobileMenuOpen}
+        className={`border-t border-border bg-background px-4 py-4 shadow-lg sm:px-6 lg:hidden ${
+          mobileMenuOpen ? "" : "hidden"
+        }`}
+      >
           <nav aria-label="Mobile navigation" className="grid gap-1">
             {publicLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
+                ref={link.href === publicLinks[0].href ? firstMobileLinkRef : undefined}
                 onClick={closeMobileMenu}
-                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {link.label}
               </Link>
@@ -305,8 +366,7 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
               onNavigate={closeMobileMenu}
             />
           </div>
-        </div>
-      )}
+      </div>
     </header>
   );
 }
