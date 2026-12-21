@@ -1,0 +1,148 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+import { SignOutIcon, getInitials } from "@/components/dashboard/sidebar";
+import { Button } from "@/components/ui/button";
+
+const pageTitles: Record<string, string> = {
+  "/dashboard": "Overview",
+  "/dashboard/requests": "My Requests",
+  "/dashboard/requests/new": "Request Pickup",
+  "/dashboard/payments": "Payments",
+  "/dashboard/history": "Collection History",
+  "/dashboard/profile": "Profile",
+};
+
+function prettifySegment(segment: string): string {
+  return segment
+    .split("-")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+/** Current page title: exact match, then longest matching section prefix. */
+function resolveTitle(pathname: string): string {
+  const exact = pageTitles[pathname];
+  if (exact) {
+    return exact;
+  }
+
+  const prefixes = Object.keys(pageTitles)
+    .filter((href) => href !== "/dashboard" && pathname.startsWith(`${href}/`))
+    .sort((a, b) => b.length - a.length);
+  const match = prefixes[0];
+  if (match) {
+    return pageTitles[match];
+  }
+
+  const lastSegment = pathname.split("/").filter(Boolean).pop();
+  return lastSegment ? prettifySegment(lastSegment) : "Dashboard";
+}
+
+/** Ancestors of the current page (the current page is the `<h1>`). */
+function resolveBreadcrumb(pathname: string): string[] {
+  const segments = pathname.split("/").filter(Boolean);
+  const crumbs = ["Dashboard"];
+  let accumulated = "/dashboard";
+
+  for (const segment of segments.slice(1)) {
+    accumulated += `/${segment}`;
+    crumbs.push(pageTitles[accumulated] ?? prettifySegment(segment));
+  }
+
+  return crumbs.slice(0, -1);
+}
+
+function MenuIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      viewBox="0 0 24 24"
+      strokeWidth={1.8}
+      stroke="currentColor"
+      className={className}
+    >
+      <path
+        strokeLinecap="round"
+        d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
+      />
+    </svg>
+  );
+}
+
+export interface TopbarProps {
+  /** Verified session identity (only `name`/`email` are displayed). */
+  user: { name: string; email: string };
+  /** Whether the mobile drawer is open (mirrored on the menu button). */
+  menuOpen: boolean;
+  onOpenMenu: () => void;
+  onLogout: () => void;
+  logoutPending: boolean;
+}
+
+export function Topbar({
+  user,
+  menuOpen,
+  onOpenMenu,
+  onLogout,
+  logoutPending,
+}: TopbarProps) {
+  const pathname = usePathname();
+  const title = resolveTitle(pathname);
+  const parents = resolveBreadcrumb(pathname);
+  const displayName = user.name.trim() || user.email;
+  const initials = getInitials(user.name, user.email);
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
+      <div className="flex min-h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+        <Button
+          type="button"
+          variant="outline"
+          size="icon"
+          className="shrink-0 lg:hidden"
+          aria-label="Open navigation menu"
+          aria-expanded={menuOpen}
+          aria-controls={menuOpen ? "dashboard-mobile-navigation" : undefined}
+          onClick={onOpenMenu}
+        >
+          <MenuIcon className="size-5" />
+        </Button>
+
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs text-muted-foreground">
+            {parents.length > 0 ? parents.join(" / ") : "Dashboard"}
+          </p>
+          <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">
+            {title}
+          </h1>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <span
+            aria-hidden="true"
+            className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
+          >
+            {initials}
+          </span>
+          <span className="sr-only text-sm font-medium text-foreground md:not-sr-only md:block md:max-w-40 md:truncate">
+            {displayName}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={onLogout}
+            disabled={logoutPending}
+          >
+            <SignOutIcon className="size-4" />
+            <span className="sr-only sm:not-sr-only">
+              {logoutPending ? "Logging out…" : "Log out"}
+            </span>
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
