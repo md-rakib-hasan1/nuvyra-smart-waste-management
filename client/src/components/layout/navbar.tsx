@@ -4,6 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/sonner";
+import { apiFetch } from "@/lib/api";
+import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
 
 export type AuthRole = "customer" | "operator" | "admin";
 
@@ -38,6 +41,39 @@ const dashboardDestinations: Record<AuthRole, string> = {
   operator: "/operator/dashboard",
   admin: "/admin/dashboard",
 };
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+/**
+ * Validates GET `/api/auth/get-session` data, which returns `null` or
+ * `{ session, user }`. Returns `null` for a missing/invalid response, a blank
+ * `id`/`name`/`email`, or an unknown role.
+ */
+function parseNavbarUser(data: unknown): NavbarUser | null {
+  if (!isRecord(data) || !isRecord(data.user)) {
+    return null;
+  }
+
+  const { id, name, email, role } = data.user;
+  if (
+    typeof id !== "string" ||
+    id.trim().length === 0 ||
+    typeof name !== "string" ||
+    name.trim().length === 0 ||
+    typeof email !== "string" ||
+    email.trim().length === 0
+  ) {
+    return null;
+  }
+
+  if (role !== "customer" && role !== "operator" && role !== "admin") {
+    return null;
+  }
+
+  return { id, name, email, role };
+}
 
 function Brand() {
   return (
@@ -249,9 +285,11 @@ function AccountControls({
 
 export function PublicNavbar(props: PublicNavbarProps = {}) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sessionUser, setSessionUser] = useState<NavbarUser | null>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const firstMobileLinkRef = useRef<HTMLAnchorElement>(null);
   const restoreToggleFocusOnCloseRef = useRef(false);
+  const logoutPendingRef = useRef(false);
 
   useEffect(() => {
     if (!mobileMenuOpen) {
@@ -276,9 +314,84 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    const token = getAuthToken();
+    if (!token) {
+      // No saved token: remain logged out.
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadSession(sessionToken: string) {
+      try {
+        const data = await apiFetch("/api/auth/get-session", {
+          token: sessionToken,
+        });
+        if (cancelled) {
+          return;
+        }
+
+        const user = parseNavbarUser(data);
+        if (user) {
+          setSessionUser(user);
+        } else {
+          // Authoritative null/invalid session: drop the stale token.
+          clearAuthToken();
+        }
+      } catch {
+        // Network/API failure: keep the saved token, stay logged out, and
+        // never surface raw server errors.
+      }
+    }
+
+    void loadSession(token);
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function handleLogout() {
+    if (logoutPendingRef.current) {
+      return;
+    }
+
+    logoutPendingRef.current = true;
+
+    try {
+      await apiFetch("/api/auth/sign-out", {
+        method: "POST",
+        token: getAuthToken() ?? undefined,
+        body: {},
+        credentials: "include",
+      });
+      toast.success("Signed out", {
+        description: "You have been signed out.",
+      });
+    } catch {
+      toast.error("Sign-out failed", {
+        description:
+          "We could not reach NUVYRA. Check your connection and try again.",
+      });
+    } finally {
+      logoutPendingRef.current = false;
+      // Always clear local auth state, even when the request failed.
+      clearAuthToken();
+      setSessionUser(null);
+    }
+  }
+
   function closeMobileMenu() {
     setMobileMenuOpen(false);
   }
+
+  // An explicitly supplied user always wins over the internally fetched one.
+  const accountProps: PublicNavbarProps = props.user
+    ? props
+    : sessionUser
+      ? { user: sessionUser, onLogout: handleLogout }
+      : { user: null };
 
   return (
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
@@ -300,7 +413,7 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
           ))}
         </nav>
 
-        <AccountControls props={props} />
+        <AccountControls props={accountProps} />
 
         <Button
           ref={mobileMenuButtonRef}
@@ -361,7 +474,7 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
           </nav>
           <div className="mt-3 border-t border-border pt-3">
             <AccountControls
-              props={props}
+              props={accountProps}
               mobile
               onNavigate={closeMobileMenu}
             />
