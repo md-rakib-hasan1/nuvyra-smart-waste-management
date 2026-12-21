@@ -33,6 +33,7 @@ import {
 import {
   createCollectionRequestController,
   getCustomerCollectionRequestByIdController,
+  getCustomerCollectionRequestsController,
 } from "./collection-request.controller.js";
 import { createCollectionRequestSchema } from "./collection-request.validation.js";
 
@@ -50,6 +51,14 @@ router.get(
   requireAuth,
   requireRole("customer"),
   getCustomerCollectionRequestByIdController
+);
+// Registered before the admin `/:id` route below so `/mine` never matches
+// the `:id` wildcard. Identity comes from the session, not the query.
+router.get(
+  "/mine",
+  requireAuth,
+  requireRole("customer"),
+  getCustomerCollectionRequestsController
 );
 
 router.get(

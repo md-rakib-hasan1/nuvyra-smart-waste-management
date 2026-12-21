@@ -2,9 +2,13 @@ import type { Request, Response } from "express";
 import {
   createCollectionRequest,
   getCustomerCollectionRequestById,
+  getCustomerCollectionRequests,
   InvalidCollectionRequestReferenceError,
 } from "./collection-request.service.js";
-import { collectionRequestIdSchema } from "./collection-request.validation.js";
+import {
+  collectionRequestIdSchema,
+  customerCollectionRequestListQuerySchema,
+} from "./collection-request.validation.js";
 
 export const createCollectionRequestController = async (
   req: Request,
@@ -102,6 +106,58 @@ export const getCustomerCollectionRequestByIdController = async (
     res.status(500).json({
       success: false,
       message: "Failed to retrieve collection request",
+    });
+  }
+};
+
+export const getCustomerCollectionRequestsController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  const parsedQuery = customerCollectionRequestListQuerySchema.safeParse(
+    req.query
+  );
+
+  if (!parsedQuery.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid collection request filters",
+      errors: parsedQuery.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
+  try {
+    const result = await getCustomerCollectionRequests(
+      req.user.id,
+      parsedQuery.data
+    );
+
+    res.status(200).json({
+      success: true,
+      message: "Collection requests retrieved successfully",
+      data: result.requests,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    console.error(
+      "Get customer collection requests error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve collection requests",
     });
   }
 };

@@ -129,7 +129,7 @@ export const customerDashboardNav: DashboardNavItem[] = [
   {
     label: "My Requests",
     href: "/dashboard/requests",
-    available: false,
+    available: true,
     icon: RequestsIcon,
   },
   {

@@ -4,7 +4,10 @@ import CollectionAreaModel from "../../models/collection-area.model.js";
 import CollectionRequestModel from "../../models/collection-request.model.js";
 import WasteCategoryModel from "../../models/waste-category.model.js";
 import { notifyAdminsOfNewCollectionRequest } from "../notification/notification.service.js";
-import type { CreateCollectionRequestInput } from "./collection-request.validation.js";
+import type {
+  CreateCollectionRequestInput,
+  CustomerCollectionRequestListQuery,
+} from "./collection-request.validation.js";
 
 export interface AuthenticatedCustomer {
   id: string;
@@ -157,3 +160,67 @@ export const getCustomerCollectionRequestById = (
       { path: "wasteCategories.categoryId", select: "name" },
       { path: "collectionAreaId", select: "name city" },
     ]);
+
+const escapeRegex = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Fields the customer list UI needs (mirrors the operator list style). */
+const customerRequestProjection = {
+  requestNumber: 1,
+  "wasteCategories.categoryId": 1,
+  "wasteCategories.estimatedWeightKg": 1,
+  preferredPickupDate: 1,
+  estimatedCollectionFee: 1,
+  status: 1,
+  paymentStatus: 1,
+  createdAt: 1,
+} as const;
+
+const customerRequestPopulate = [
+  { path: "wasteCategories.categoryId", select: "name" },
+];
+
+/**
+ * Lists only the authenticated customer's own collection requests.
+ * `customerId` always comes from the session (never from the query string),
+ * so one customer can never see another customer's requests.
+ */
+export const getCustomerCollectionRequests = async (
+  customerId: string,
+  query: CustomerCollectionRequestListQuery
+) => {
+  const filter: {
+    customerId: string;
+    status?: string;
+    requestNumber?: RegExp;
+  } = { customerId };
+
+  if (query.status !== undefined) {
+    filter.status = query.status;
+  }
+  if (query.search !== undefined) {
+    filter.requestNumber = new RegExp(escapeRegex(query.search), "i");
+  }
+
+  const sortDirection: 1 | -1 = query.sortOrder === "asc" ? 1 : -1;
+  const skip = (query.page - 1) * query.limit;
+  const [requests, total] = await Promise.all([
+    CollectionRequestModel.find(filter)
+      .select(customerRequestProjection)
+      .populate(customerRequestPopulate)
+      .sort({ [query.sortBy]: sortDirection, _id: sortDirection })
+      .skip(skip)
+      .limit(query.limit),
+    CollectionRequestModel.countDocuments(filter),
+  ]);
+
+  return {
+    requests,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
+};

@@ -36,6 +36,45 @@ export const collectionRequestIdSchema = z.object({
   id: objectIdSchema,
 });
 
+const collectionRequestStatusSchema = z.enum([
+  "REQUESTED",
+  "APPROVED",
+  "SCHEDULED",
+  "COLLECTED",
+  "REJECTED",
+  "AWAITING_PAYMENT",
+  "PAID",
+  "COMPLETED",
+]);
+
+/**
+ * Query schema for the customer's own request list (`GET /mine`).
+ * Mirrors the admin/operator list conventions (same status enum, paging
+ * bounds and sort order) but only sorts by date and searches by request
+ * number. `customerId` is never accepted here — it always comes from the
+ * authenticated session.
+ */
+export const customerCollectionRequestListQuerySchema = z
+  .object({
+    search: z.string().trim().min(1).max(100).optional(),
+    status: collectionRequestStatusSchema.optional(),
+    page: z.coerce.number().int().min(1).max(100_000).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    sortBy: z
+      .enum([
+        "createdAt",
+        "preferredPickupDate",
+        "confirmedPickupDate",
+      ])
+      .default("createdAt"),
+    sortOrder: z.enum(["asc", "desc"]).default("desc"),
+  })
+  .strict();
+
+export type CustomerCollectionRequestListQuery = z.infer<
+  typeof customerCollectionRequestListQuerySchema
+>;
+
 export type CreateCollectionRequestInput = z.infer<
   typeof createCollectionRequestSchema
 >;
