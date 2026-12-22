@@ -8,12 +8,14 @@ import {
 } from "../../config/stripe.js";
 import CollectionRequestModel from "../../models/collection-request.model.js";
 import StripePaymentTransactionModel from "../../models/stripe-payment-transaction.model.js";
+import type { CustomerPaymentHistoryQuery } from "./payment.validation.js";
 import {
   logNotificationDeliveryFailure,
   notifyCollectionRequestEvent,
 } from "../notification/notification.service.js";
 
 export class PaymentRequestNotFoundError extends Error {}
+export class PaymentTransactionNotFoundError extends Error {}
 export class PaymentRequestNotEligibleError extends Error {}
 export class ActivePaymentAttemptError extends Error {}
 export class InvalidPaymentAmountError extends Error {}
@@ -62,6 +64,159 @@ const transactionStatusProjection = {
   currency: 1,
   createdAt: 1,
 } as const;
+
+const customerPaymentTransactionProjection = {
+  requestId: 1,
+  customerId: 1,
+  requestNumber: 1,
+  amountMinor: 1,
+  currency: 1,
+  status: 1,
+  paidAt: 1,
+  createdAt: 1,
+} as const;
+
+const minorAmountToMajor = (amountMinor: number, currency: string): number => {
+  const fractionDigits = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+  }).resolvedOptions().maximumFractionDigits;
+
+  if (fractionDigits === undefined) {
+    throw new RangeError("Currency precision is unavailable");
+  }
+
+  return amountMinor / 10 ** fractionDigits;
+};
+
+const toCustomerPaymentTransaction = (transaction: {
+  _id: Types.ObjectId;
+  requestId: Types.ObjectId;
+  requestNumber: string;
+  amountMinor: number;
+  currency: string;
+  status: string;
+  paidAt?: Date | undefined;
+  createdAt: Date;
+}) => ({
+  id: transaction._id.toString(),
+  requestId: transaction.requestId.toString(),
+  requestNumber: transaction.requestNumber,
+  amount: minorAmountToMajor(transaction.amountMinor, transaction.currency),
+  currency: transaction.currency,
+  paymentMethod: null,
+  paymentGateway: "Stripe" as const,
+  status: transaction.status,
+  paidAt: transaction.paidAt ?? null,
+  createdAt: transaction.createdAt,
+});
+
+export const getCustomerPaymentHistory = async (
+  customerId: string,
+  query: CustomerPaymentHistoryQuery
+) => {
+  const skip = (query.page - 1) * query.limit;
+  const [result] = await StripePaymentTransactionModel.aggregate([
+    { $match: { customerId } },
+    {
+      $lookup: {
+        from: CollectionRequestModel.collection.name,
+        let: {
+          requestId: "$requestId",
+          transactionCustomerId: "$customerId",
+        },
+        pipeline: [
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$_id", "$$requestId"] },
+                  { $eq: ["$customerId", "$$transactionCustomerId"] },
+                ],
+              },
+            },
+          },
+          { $project: { _id: 0, requestNumber: 1 } },
+        ],
+        as: "ownedRequest",
+      },
+    },
+    { $match: { "ownedRequest.0": { $exists: true } } },
+    {
+      $sort: { createdAt: -1, _id: -1 },
+    },
+    {
+      $facet: {
+        transactions: [
+          { $skip: skip },
+          { $limit: query.limit },
+          {
+            $project: {
+              ...customerPaymentTransactionProjection,
+              requestNumber: {
+                $arrayElemAt: ["$ownedRequest.requestNumber", 0],
+              },
+            },
+          },
+        ],
+        total: [{ $count: "count" }],
+      },
+    },
+  ]);
+
+  const transactions = (result?.transactions ?? []).map(
+    (transaction: {
+      _id: Types.ObjectId;
+      requestId: Types.ObjectId;
+      requestNumber: string;
+      amountMinor: number;
+      currency: string;
+      status: string;
+      paidAt?: Date;
+      createdAt: Date;
+    }) => toCustomerPaymentTransaction(transaction)
+  );
+  const total = result?.total?.[0]?.count ?? 0;
+
+  return {
+    transactions,
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
+};
+
+export const getCustomerPaymentTransactionById = async (
+  transactionId: string,
+  customerId: string
+) => {
+  const transaction = await StripePaymentTransactionModel.findOne({
+    _id: transactionId,
+    customerId,
+  }).select(customerPaymentTransactionProjection);
+
+  if (!transaction) throw new PaymentTransactionNotFoundError();
+
+  const ownedRequest = await CollectionRequestModel.findOne({
+    _id: transaction.requestId,
+    customerId,
+  }).select({ requestNumber: 1 });
+  if (!ownedRequest) throw new PaymentTransactionNotFoundError();
+
+  return toCustomerPaymentTransaction({
+    _id: transaction._id,
+    requestId: transaction.requestId,
+    requestNumber: ownedRequest.requestNumber,
+    amountMinor: transaction.amountMinor,
+    currency: transaction.currency,
+    status: transaction.status,
+    paidAt: transaction.paidAt,
+    createdAt: transaction.createdAt,
+  });
+};
 
 export const startCustomerCheckout = async (
   requestId: string,

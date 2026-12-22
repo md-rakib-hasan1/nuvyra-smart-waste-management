@@ -3,14 +3,21 @@ import type Stripe from "stripe";
 import { getStripe, getStripeWebhookSecret } from "../../config/stripe.js";
 import {
   ActivePaymentAttemptError,
+  getCustomerPaymentHistory,
   getCustomerPaymentStatus,
+  getCustomerPaymentTransactionById,
   InvalidPaymentAmountError,
   PaymentRequestNotEligibleError,
   PaymentRequestNotFoundError,
+  PaymentTransactionNotFoundError,
   processVerifiedStripeEvent,
   startCustomerCheckout,
 } from "./payment.service.js";
-import { paymentRequestParamsSchema } from "./payment.validation.js";
+import {
+  customerPaymentHistoryQuerySchema,
+  paymentRequestParamsSchema,
+  paymentTransactionParamsSchema,
+} from "./payment.validation.js";
 
 const handlePaymentError = (error: unknown, res: Response): void => {
   if (error instanceof PaymentRequestNotFoundError) {
@@ -125,6 +132,95 @@ export const getCustomerPaymentStatusController = async (
     });
   } catch (error) {
     handlePaymentError(error, res);
+  }
+};
+
+export const getCustomerPaymentHistoryController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({ success: false, message: "Authentication required" });
+    return;
+  }
+
+  const parsedQuery = customerPaymentHistoryQuerySchema.safeParse(req.query);
+  if (!parsedQuery.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid payment history filters",
+      errors: parsedQuery.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      })),
+    });
+    return;
+  }
+
+  try {
+    const result = await getCustomerPaymentHistory(req.user.id, parsedQuery.data);
+    res.status(200).json({
+      success: true,
+      message: "Payment history retrieved successfully",
+      data: result.transactions,
+      pagination: result.pagination,
+    });
+  } catch (error) {
+    console.error(
+      "Get customer payment history error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve payment history",
+    });
+  }
+};
+
+export const getCustomerPaymentTransactionByIdController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({ success: false, message: "Authentication required" });
+    return;
+  }
+
+  const parsedParams = paymentTransactionParamsSchema.safeParse(req.params);
+  if (!parsedParams.success) {
+    res.status(400).json({
+      success: false,
+      message: "Invalid payment transaction ID",
+    });
+    return;
+  }
+
+  try {
+    const transaction = await getCustomerPaymentTransactionById(
+      parsedParams.data.transactionId,
+      req.user.id
+    );
+    res.status(200).json({
+      success: true,
+      message: "Payment transaction retrieved successfully",
+      data: transaction,
+    });
+  } catch (error) {
+    if (error instanceof PaymentTransactionNotFoundError) {
+      res.status(404).json({
+        success: false,
+        message: "Payment transaction not found",
+      });
+      return;
+    }
+    console.error(
+      "Get customer payment transaction error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve payment transaction",
+    });
   }
 };
 

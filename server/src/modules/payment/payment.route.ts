@@ -3,7 +3,9 @@ import { requireAuth } from "../../middlewares/require-auth.js";
 import { requireRole } from "../../middlewares/require-role.js";
 import { validateRequest } from "../../middlewares/validate-request.js";
 import {
+  getCustomerPaymentHistoryController,
   getCustomerPaymentStatusController,
+  getCustomerPaymentTransactionByIdController,
   startCheckoutController,
   stripeWebhookController,
 } from "./payment.controller.js";
@@ -25,6 +27,20 @@ router.post(
   requireRole("customer"),
   validateRequest(startCheckoutBodySchema),
   startCheckoutController
+);
+
+router.get(
+  "/history",
+  requireAuth,
+  requireRole("customer"),
+  getCustomerPaymentHistoryController
+);
+
+router.get(
+  "/transactions/:transactionId",
+  requireAuth,
+  requireRole("customer"),
+  getCustomerPaymentTransactionByIdController
 );
 
 router.get(
