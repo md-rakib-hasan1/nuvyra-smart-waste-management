@@ -352,3 +352,145 @@ export const getAdminDashboardStats = async (
     ],
   };
 };
+
+/** Customer dashboard aggregates use only the authenticated session ID. */
+export const getCustomerDashboardStats = async (customerId: string) => {
+  const [requestRows, wasteRows, paidRows] = await Promise.all([
+    CollectionRequestModel.aggregate([
+      { $match: { customerId } },
+      {
+        $facet: {
+          totals: [
+            {
+              $group: {
+                _id: null,
+                totalRequests: { $sum: 1 },
+                pendingRequests: {
+                  $sum: { $cond: [{ $eq: ["$status", "REQUESTED"] }, 1, 0] },
+                },
+                scheduledPickups: {
+                  $sum: { $cond: [{ $eq: ["$status", "SCHEDULED"] }, 1, 0] },
+                },
+                completedCollections: {
+                  $sum: { $cond: [{ $eq: ["$status", "COMPLETED"] }, 1, 0] },
+                },
+              },
+            },
+          ],
+          statuses: [
+            { $group: { _id: "$status", count: { $sum: 1 } } },
+            { $sort: { _id: 1 } },
+          ],
+          recent: [
+            { $sort: { createdAt: -1, _id: -1 } },
+            { $limit: 5 },
+            {
+              $project: {
+                _id: 1,
+                requestNumber: 1,
+                createdAt: 1,
+                preferredPickupDate: 1,
+                estimatedCollectionFee: 1,
+                status: 1,
+                paymentStatus: 1,
+              },
+            },
+          ],
+        },
+      },
+    ]),
+    CollectionRequestModel.aggregate([
+      { $match: { customerId, collectionDate: { $type: "date" } } },
+      {
+        $group: {
+          _id: null,
+          totalWasteCollectedKg: {
+            $sum: {
+              $reduce: {
+                input: { $ifNull: ["$wasteCategories", []] },
+                initialValue: 0,
+                in: {
+                  $add: [
+                    "$$value",
+                    { $ifNull: ["$$this.actualCollectedWeightKg", 0] },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      },
+    ]),
+    StripePaymentTransactionModel.aggregate([
+      { $match: { customerId, status: "PAID" } },
+      {
+        $lookup: {
+          from: CollectionRequestModel.collection.name,
+          let: { requestId: "$requestId", transactionCustomerId: "$customerId" },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [
+                    { $eq: ["$_id", "$$requestId"] },
+                    { $eq: ["$customerId", "$$transactionCustomerId"] },
+                  ],
+                },
+              },
+            },
+            { $project: { _id: 1 } },
+          ],
+          as: "ownedRequest",
+        },
+      },
+      { $match: { "ownedRequest.0": { $exists: true } } },
+      {
+        $group: {
+          _id: "$currency",
+          amountMinor: { $sum: "$amountMinor" },
+          transactionCount: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
+  ]);
+
+  const requestSummary = requestRows[0] as
+    | {
+        totals?: Array<{
+          totalRequests: number;
+          pendingRequests: number;
+          scheduledPickups: number;
+          completedCollections: number;
+        }>;
+        statuses?: Array<{ _id: string; count: number }>;
+        recent?: Array<Record<string, unknown> & { _id: { toString(): string } }>;
+      }
+    | undefined;
+  const totals = requestSummary?.totals?.[0] ?? {
+    totalRequests: 0,
+    pendingRequests: 0,
+    scheduledPickups: 0,
+    completedCollections: 0,
+  };
+
+  return {
+    totals: {
+      ...totals,
+      totalWasteCollectedKg: wasteRows[0]?.totalWasteCollectedKg ?? 0,
+    },
+    totalAmountPaidByCurrency: paidRows.map((row) => ({
+      currency: row._id,
+      amount: minorAmountToMajor(row.amountMinor, row._id),
+      transactionCount: row.transactionCount,
+    })),
+    requestStatusOverview: (requestSummary?.statuses ?? []).map((row) => ({
+      status: row._id,
+      count: row.count,
+    })),
+    recentRequests: (requestSummary?.recent ?? []).map((request) => {
+      const { _id, ...fields } = request;
+      return { ...fields, id: _id.toString() };
+    }),
+  };
+};

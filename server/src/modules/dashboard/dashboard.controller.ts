@@ -1,5 +1,8 @@
 import type { Request, Response } from "express";
-import { getAdminDashboardStats } from "./dashboard.service.js";
+import {
+  getAdminDashboardStats,
+  getCustomerDashboardStats,
+} from "./dashboard.service.js";
 
 export const getAdminDashboardController = async (
   _req: Request,
@@ -21,6 +24,37 @@ export const getAdminDashboardController = async (
     res.status(500).json({
       success: false,
       message: "Failed to retrieve admin dashboard statistics",
+    });
+  }
+};
+
+export const getCustomerDashboardController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  try {
+    const stats = await getCustomerDashboardStats(req.user.id);
+    res.status(200).json({
+      success: true,
+      message: "Customer dashboard statistics retrieved successfully",
+      data: stats,
+    });
+  } catch (error) {
+    console.error(
+      "Get customer dashboard statistics error:",
+      error instanceof Error ? error.name : "UnknownError"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve customer dashboard statistics",
     });
   }
 };
