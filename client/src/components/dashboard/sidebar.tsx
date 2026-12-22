@@ -141,7 +141,7 @@ export const customerDashboardNav: DashboardNavItem[] = [
   {
     label: "Payments",
     href: "/dashboard/payments",
-    available: false,
+    available: true,
     icon: PaymentsIcon,
   },
   {

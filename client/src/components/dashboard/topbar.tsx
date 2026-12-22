@@ -31,6 +31,9 @@ function resolveTitle(pathname: string): string {
   if (/^\/dashboard\/requests\/[^/]+$/.test(pathname)) {
     return "Request Details";
   }
+  if (/^\/dashboard\/payments\/[^/]+$/.test(pathname)) {
+    return "Payment Details";
+  }
 
   const prefixes = Object.keys(pageTitles)
     .filter((href) => href !== "/dashboard" && pathname.startsWith(`${href}/`))
