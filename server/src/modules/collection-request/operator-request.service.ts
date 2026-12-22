@@ -30,6 +30,11 @@ const assignedRequestProjection = {
   status: 1,
 } as const;
 
+const assignedRequestDetailProjection = {
+  ...assignedRequestProjection,
+  "wasteCategories.recycling": 1,
+} as const;
+
 const assignedRequestPopulate = [
   { path: "wasteCategories.categoryId", select: "name" },
   { path: "collectionAreaId", select: "name" },
@@ -83,7 +88,7 @@ export const getAssignedCollectionRequestById = (
     _id: requestId,
     operatorId,
   })
-    .select(assignedRequestProjection)
+    .select(assignedRequestDetailProjection)
     .populate(assignedRequestPopulate);
 
 export class AssignedCollectionRequestNotFoundError extends Error {}
