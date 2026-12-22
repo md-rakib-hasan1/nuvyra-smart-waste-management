@@ -35,6 +35,16 @@ const operatorNavigation: DashboardNavItem[] = [
       </svg>
     ),
   },
+  {
+    label: "Assigned Requests",
+    href: "/operator/requests",
+    available: true,
+    icon: ({ className }) => (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M8.25 6.75h12m-12 5.25h12m-12 5.25h12M3.75 6.75h.008v.008H3.75V6.75Zm0 5.25h.008v.008H3.75V12Zm0 5.25h.008v.008H3.75v-.008Z" />
+      </svg>
+    ),
+  },
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {

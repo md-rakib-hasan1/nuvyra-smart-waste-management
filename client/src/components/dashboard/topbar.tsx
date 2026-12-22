@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 
 const pageTitles: Record<string, string> = {
   "/operator/dashboard": "Overview",
+  "/operator/requests": "Assigned Requests",
   "/dashboard": "Overview",
   "/dashboard/requests": "My Requests",
   "/dashboard/requests/new": "Request Pickup",
