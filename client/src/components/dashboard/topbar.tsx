@@ -8,6 +8,7 @@ const pageTitles: Record<string, string> = {
   "/admin/dashboard": "Overview",
   "/admin/requests": "Manage Requests",
   "/admin/operators": "Manage Operators",
+  "/admin/categories": "Manage Categories",
   "/operator/dashboard": "Overview",
   "/operator/requests": "Assigned Requests",
   "/operator/recycling": "Waste Sorting & Recycling",
@@ -51,6 +52,9 @@ function resolveTitle(pathname: string): string {
   }
   if (/^\/admin\/operators\/[^/]+$/.test(pathname)) {
     return "Operator Details";
+  }
+  if (/^\/admin\/categories\/[^/]+$/.test(pathname)) {
+    return "Category Details";
   }
 
   const prefixes = Object.keys(pageTitles)
