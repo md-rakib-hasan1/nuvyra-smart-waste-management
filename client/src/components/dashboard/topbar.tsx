@@ -19,6 +19,7 @@ const pageTitles: Record<string, string> = {
   "/dashboard/requests/[id]": "Request Details",
   "/dashboard/payments": "Payments",
   "/dashboard/history": "Collection History",
+  "/dashboard/assistant": "AI Assistant",
   "/dashboard/profile": "Profile",
 };
 

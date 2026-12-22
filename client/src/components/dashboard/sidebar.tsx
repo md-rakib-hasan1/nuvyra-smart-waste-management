@@ -90,6 +90,13 @@ const HistoryIcon = navIcon(
   />,
 );
 
+const AssistantIcon = navIcon(
+  <>
+    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.75 13.9 9.1l5.35 1.9-5.35 1.9L12 18.25l-1.9-5.35-5.35-1.9 5.35-1.9L12 3.75Z" />
+    <path strokeLinecap="round" d="m19 15 .85 2.15L22 18l-2.15.85L19 21l-.85-2.15L16 18l2.15-.85L19 15Z" />
+  </>,
+);
+
 const ProfileIcon = navIcon(
   <path
     strokeLinecap="round"
@@ -149,6 +156,12 @@ export const customerDashboardNav: DashboardNavItem[] = [
     href: "/dashboard/history",
     available: true,
     icon: HistoryIcon,
+  },
+  {
+    label: "AI Assistant",
+    href: "/dashboard/assistant",
+    available: true,
+    icon: AssistantIcon,
   },
   {
     label: "Profile",
