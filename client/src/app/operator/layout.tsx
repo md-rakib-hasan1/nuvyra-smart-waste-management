@@ -45,6 +45,16 @@ const operatorNavigation: DashboardNavItem[] = [
       </svg>
     ),
   },
+  {
+    label: "Waste Sorting & Recycling",
+    href: "/operator/recycling",
+    available: true,
+    icon: ({ className }) => (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5 17.1 2.25l-2.55 1.5m2.55-1.5 1.5 2.55M17.1 2.25H9.75a3 3 0 0 0-2.6 1.5L5.4 6.15m-1.65 3L.75 14.4l2.55 1.5m-2.55-1.5h6m-3-4.5 2.55 4.5m1.8 6.75h6a3 3 0 0 0 2.6-1.5l1.8-3.15m3.3-3.75 3 5.25-2.55 1.5m2.55-1.5h-6" />
+      </svg>
+    ),
+  },
 ];
 
 function isRecord(value: unknown): value is Record<string, unknown> {

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 const pageTitles: Record<string, string> = {
   "/operator/dashboard": "Overview",
   "/operator/requests": "Assigned Requests",
+  "/operator/recycling": "Waste Sorting & Recycling",
   "/dashboard": "Overview",
   "/dashboard/requests": "My Requests",
   "/dashboard/requests/new": "Request Pickup",
@@ -38,6 +39,9 @@ function resolveTitle(pathname: string): string {
   }
   if (/^\/operator\/requests\/[^/]+$/.test(pathname)) {
     return "Request Details";
+  }
+  if (/^\/operator\/recycling\/[^/]+$/.test(pathname)) {
+    return "Recycling Details";
   }
 
   const prefixes = Object.keys(pageTitles)
