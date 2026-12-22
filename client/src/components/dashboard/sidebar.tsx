@@ -305,10 +305,12 @@ function DashboardNav({
 
 function SidebarIdentity({
   user,
+  role,
   onLogout,
   logoutPending,
 }: {
   user: { name: string; email: string };
+  role: "customer" | "operator";
   onLogout: () => void;
   logoutPending: boolean;
 }) {
@@ -333,7 +335,7 @@ function SidebarIdentity({
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
         <Badge variant="secondary" className="border-white/10">
-          Customer
+          {role === "operator" ? "Operator" : "Customer"}
         </Badge>
         <Button
           type="button"
@@ -355,6 +357,7 @@ function SidebarIdentity({
 
 function SidebarBody({
   user,
+  role,
   items,
   pathname,
   onNavigate,
@@ -363,6 +366,7 @@ function SidebarBody({
   headerAction,
 }: {
   user: { name: string; email: string };
+  role: "customer" | "operator";
   items: DashboardNavItem[];
   pathname: string;
   onNavigate?: () => void;
@@ -383,6 +387,7 @@ function SidebarBody({
       />
       <SidebarIdentity
         user={user}
+        role={role}
         onLogout={onLogout}
         logoutPending={logoutPending}
       />
@@ -398,6 +403,7 @@ function SidebarBody({
  */
 function DrawerLayer({
   user,
+  role,
   items,
   pathname,
   onOpenChange,
@@ -405,6 +411,7 @@ function DrawerLayer({
   logoutPending,
 }: {
   user: { name: string; email: string };
+  role: "customer" | "operator";
   items: DashboardNavItem[];
   pathname: string;
   onOpenChange: (open: boolean) => void;
@@ -435,10 +442,11 @@ function DrawerLayer({
       >
         <Dialog.Title className="sr-only">Dashboard menu</Dialog.Title>
         <Dialog.Description className="sr-only">
-          Navigate the sections of your NUVYRA customer dashboard.
+          Navigate the sections of your NUVYRA dashboard.
         </Dialog.Description>
         <SidebarBody
           user={user}
+          role={role}
           items={items}
           pathname={pathname}
           onNavigate={() => onOpenChange(false)}
@@ -466,6 +474,8 @@ function DrawerLayer({
 export interface SidebarProps {
   /** Verified session identity (only `name`/`email` are displayed). */
   user: { name: string; email: string };
+  /** Role label shown in the dashboard identity area. Defaults to customer. */
+  role?: "customer" | "operator";
   /** Controlled open state of the mobile/tablet drawer. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -477,6 +487,7 @@ export interface SidebarProps {
 
 export function Sidebar({
   user,
+  role = "customer",
   open,
   onOpenChange,
   items = customerDashboardNav,
@@ -520,6 +531,7 @@ export function Sidebar({
       >
         <SidebarBody
           user={user}
+          role={role}
           items={items}
           pathname={pathname}
           onLogout={onLogout}
@@ -531,6 +543,7 @@ export function Sidebar({
         <Dialog.Portal>
           <DrawerLayer
             user={user}
+            role={role}
             items={items}
             pathname={pathname}
             onOpenChange={onOpenChange}
