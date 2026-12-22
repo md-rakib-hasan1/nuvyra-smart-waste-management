@@ -147,7 +147,7 @@ export const customerDashboardNav: DashboardNavItem[] = [
   {
     label: "Collection History",
     href: "/dashboard/history",
-    available: false,
+    available: true,
     icon: HistoryIcon,
   },
   {
