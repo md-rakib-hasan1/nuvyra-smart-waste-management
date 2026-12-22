@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import {
   getAdminDashboardStats,
   getCustomerDashboardStats,
+  getOperatorDashboardStats,
 } from "./dashboard.service.js";
 
 export const getAdminDashboardController = async (
@@ -24,6 +25,37 @@ export const getAdminDashboardController = async (
     res.status(500).json({
       success: false,
       message: "Failed to retrieve admin dashboard statistics",
+    });
+  }
+};
+
+export const getOperatorDashboardController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+    return;
+  }
+
+  try {
+    const stats = await getOperatorDashboardStats(req.user.id);
+    res.status(200).json({
+      success: true,
+      message: "Operator dashboard statistics retrieved successfully",
+      data: stats,
+    });
+  } catch (error) {
+    console.error(
+      "Get operator dashboard statistics error:",
+      error instanceof Error ? error.name : "UnknownError"
+    );
+    res.status(500).json({
+      success: false,
+      message: "Failed to retrieve operator dashboard statistics",
     });
   }
 };

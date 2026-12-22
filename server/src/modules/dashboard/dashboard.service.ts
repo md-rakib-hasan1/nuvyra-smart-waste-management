@@ -494,3 +494,229 @@ export const getCustomerDashboardStats = async (customerId: string) => {
     }),
   };
 };
+
+interface OperatorOverviewRow {
+  totalAssignedRequests: number;
+  newAssignedRequests: number;
+  scheduledPickups: number;
+  collectedRequests: number;
+  completedRequests: number;
+  totalCollectedWasteKg: number;
+  totalRecyclableWeightKg: number;
+  totalNonRecyclableWeightKg: number;
+}
+
+interface OperatorMonthlyCollectionRow {
+  _id: number;
+  collectedRequests: number;
+  collectedWeightKg: number;
+}
+
+interface OperatorCategoryRow {
+  categoryId: string;
+  categoryName: string | null;
+  collectedWeightKg: number;
+}
+
+/** Dashboard aggregates are always scoped to requests assigned to this operator. */
+export const getOperatorDashboardStats = async (
+  operatorId: string,
+  now = new Date()
+) => {
+  const year = now.getUTCFullYear();
+  const yearStart = new Date(Date.UTC(year, 0, 1));
+  const nextYearStart = new Date(Date.UTC(year + 1, 0, 1));
+  const assignedRequestMatch = { operatorId };
+  const persistedCollectionMatch = {
+    operatorId,
+    collectionDate: { $type: "date" },
+  };
+
+  const [overviewRows, monthlyRows, categoryRows] = await Promise.all([
+    CollectionRequestModel.aggregate<OperatorOverviewRow>([
+      { $match: assignedRequestMatch },
+      {
+        $group: {
+          _id: null,
+          totalAssignedRequests: { $sum: 1 },
+          newAssignedRequests: {
+            $sum: { $cond: [{ $eq: ["$status", "APPROVED"] }, 1, 0] },
+          },
+          scheduledPickups: {
+            $sum: { $cond: [{ $eq: ["$status", "SCHEDULED"] }, 1, 0] },
+          },
+          collectedRequests: {
+            $sum: {
+              $cond: [{ $eq: [{ $type: "$collectionDate" }, "date"] }, 1, 0],
+            },
+          },
+          completedRequests: {
+            $sum: { $cond: [{ $eq: ["$status", "COMPLETED"] }, 1, 0] },
+          },
+          totalCollectedWasteKg: {
+            $sum: {
+              $cond: [
+                { $eq: [{ $type: "$collectionDate" }, "date"] },
+                collectedWeightExpression,
+                0,
+              ],
+            },
+          },
+          totalRecyclableWeightKg: {
+            $sum: {
+              $cond: [
+                { $eq: [{ $type: "$collectionDate" }, "date"] },
+                {
+                  $sum: {
+                    $map: {
+                      input: { $ifNull: ["$wasteCategories", []] },
+                      as: "category",
+                      in: {
+                        $cond: [
+                          {
+                            $eq: [
+                              "$$category.recycling.processingStatus",
+                              "PROCESSED",
+                            ],
+                          },
+                          {
+                            $ifNull: [
+                              "$$category.recycling.recyclableWeightKg",
+                              0,
+                            ],
+                          },
+                          0,
+                        ],
+                      },
+                    },
+                  },
+                },
+                0,
+              ],
+            },
+          },
+          totalNonRecyclableWeightKg: {
+            $sum: {
+              $cond: [
+                { $eq: [{ $type: "$collectionDate" }, "date"] },
+                {
+                  $sum: {
+                    $map: {
+                      input: { $ifNull: ["$wasteCategories", []] },
+                      as: "category",
+                      in: {
+                        $cond: [
+                          {
+                            $eq: [
+                              "$$category.recycling.processingStatus",
+                              "PROCESSED",
+                            ],
+                          },
+                          {
+                            $ifNull: [
+                              "$$category.recycling.nonRecyclableWeightKg",
+                              0,
+                            ],
+                          },
+                          0,
+                        ],
+                      },
+                    },
+                  },
+                },
+                0,
+              ],
+            },
+          },
+        },
+      },
+      { $project: { _id: 0 } },
+    ]),
+    CollectionRequestModel.aggregate<OperatorMonthlyCollectionRow>([
+      {
+        $match: {
+          ...persistedCollectionMatch,
+          collectionDate: { $gte: yearStart, $lt: nextYearStart },
+        },
+      },
+      {
+        $project: {
+          month: { $month: "$collectionDate" },
+          collectedWeightKg: collectedWeightExpression,
+        },
+      },
+      {
+        $group: {
+          _id: "$month",
+          collectedRequests: { $sum: 1 },
+          collectedWeightKg: { $sum: "$collectedWeightKg" },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ]),
+    CollectionRequestModel.aggregate<OperatorCategoryRow>([
+      {
+        $match: {
+          ...persistedCollectionMatch,
+          collectionDate: { $gte: yearStart, $lt: nextYearStart },
+        },
+      },
+      { $unwind: "$wasteCategories" },
+      {
+        $group: {
+          _id: "$wasteCategories.categoryId",
+          collectedWeightKg: {
+            $sum: {
+              $ifNull: ["$wasteCategories.actualCollectedWeightKg", 0],
+            },
+          },
+        },
+      },
+      {
+        $lookup: {
+          from: WasteCategoryModel.collection.name,
+          localField: "_id",
+          foreignField: "_id",
+          as: "category",
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          categoryId: { $toString: "$_id" },
+          categoryName: {
+            $ifNull: [{ $arrayElemAt: ["$category.name", 0] }, null],
+          },
+          collectedWeightKg: 1,
+        },
+      },
+      { $sort: { categoryName: 1, categoryId: 1 } },
+    ]),
+  ]);
+
+  const overview = overviewRows[0] ?? {
+    totalAssignedRequests: 0,
+    newAssignedRequests: 0,
+    scheduledPickups: 0,
+    collectedRequests: 0,
+    completedRequests: 0,
+    totalCollectedWasteKg: 0,
+    totalRecyclableWeightKg: 0,
+    totalNonRecyclableWeightKg: 0,
+  };
+
+  return {
+    year,
+    overview,
+    collectionStatistics: monthlyRows.map((row) => ({
+      month: row._id,
+      collectedRequests: row.collectedRequests,
+      collectedWeightKg: row.collectedWeightKg,
+    })),
+    categoryDistribution: categoryRows,
+    recyclingWeightTotals: {
+      recyclableWeightKg: overview.totalRecyclableWeightKg,
+      nonRecyclableWeightKg: overview.totalNonRecyclableWeightKg,
+    },
+  };
+};
