@@ -211,6 +211,7 @@ export default function DashboardLayout({
           <Topbar
             user={user}
             menuOpen={drawerOpen}
+            role="customer"
             onOpenMenu={() => setDrawerOpen(true)}
             onLogout={handleLogout}
             logoutPending={logoutPending}

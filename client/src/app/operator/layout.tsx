@@ -171,7 +171,7 @@ export default function OperatorLayout({ children }: LayoutProps<"/operator">) {
       <div className="flex min-h-dvh w-full overflow-x-clip">
         <Sidebar user={guard.user} role="operator" items={operatorNavigation} open={drawerOpen} onOpenChange={setDrawerOpen} onLogout={handleLogout} logoutPending={logoutPending} />
         <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar user={guard.user} menuOpen={drawerOpen} onOpenMenu={() => setDrawerOpen(true)} onLogout={handleLogout} logoutPending={logoutPending} />
+          <Topbar user={guard.user} menuOpen={drawerOpen} role="operator" onOpenMenu={() => setDrawerOpen(true)} onLogout={handleLogout} logoutPending={logoutPending} />
           <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
         </div>
       </div>

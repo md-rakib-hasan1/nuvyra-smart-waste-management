@@ -2,7 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import { SignOutIcon, getInitials } from "@/components/dashboard/sidebar";
+import { NotificationCenter } from "@/components/dashboard/notification-center";
 import { Button } from "@/components/ui/button";
+import type { AuthRole } from "@/components/layout/navbar";
 
 const pageTitles: Record<string, string> = {
   "/admin/dashboard": "Overview",
@@ -114,6 +116,7 @@ export interface TopbarProps {
   user: { name: string; email: string };
   /** Whether the mobile drawer is open (mirrored on the menu button). */
   menuOpen: boolean;
+  role: AuthRole;
   onOpenMenu: () => void;
   onLogout: () => void;
   logoutPending: boolean;
@@ -122,6 +125,7 @@ export interface TopbarProps {
 export function Topbar({
   user,
   menuOpen,
+  role,
   onOpenMenu,
   onLogout,
   logoutPending,
@@ -158,6 +162,7 @@ export function Topbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <NotificationCenter role={role} />
           <span
             aria-hidden="true"
             className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
