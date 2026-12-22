@@ -5,6 +5,7 @@ import { SignOutIcon, getInitials } from "@/components/dashboard/sidebar";
 import { Button } from "@/components/ui/button";
 
 const pageTitles: Record<string, string> = {
+  "/admin/dashboard": "Overview",
   "/operator/dashboard": "Overview",
   "/operator/requests": "Assigned Requests",
   "/operator/recycling": "Waste Sorting & Recycling",
@@ -60,8 +61,10 @@ function resolveTitle(pathname: string): string {
 function resolveBreadcrumb(pathname: string): string[] {
   const segments = pathname.split("/").filter(Boolean);
   const isOperatorRoute = pathname.startsWith("/operator/");
-  const crumbs = [isOperatorRoute ? "Operator" : "Dashboard"];
-  let accumulated = isOperatorRoute ? "/operator" : "/dashboard";
+  const isAdminRoute = pathname.startsWith("/admin/");
+  const root = isOperatorRoute ? "/operator" : isAdminRoute ? "/admin" : "/dashboard";
+  const crumbs = [isOperatorRoute ? "Operator" : isAdminRoute ? "Admin" : "Dashboard"];
+  let accumulated = root;
 
   for (const segment of segments.slice(1)) {
     accumulated += `/${segment}`;

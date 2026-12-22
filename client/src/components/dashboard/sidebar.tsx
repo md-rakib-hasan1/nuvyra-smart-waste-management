@@ -310,7 +310,7 @@ function SidebarIdentity({
   logoutPending,
 }: {
   user: { name: string; email: string };
-  role: "customer" | "operator";
+  role: "customer" | "operator" | "admin";
   onLogout: () => void;
   logoutPending: boolean;
 }) {
@@ -335,7 +335,7 @@ function SidebarIdentity({
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
         <Badge variant="secondary" className="border-white/10">
-          {role === "operator" ? "Operator" : "Customer"}
+          {role === "operator" ? "Operator" : role === "admin" ? "Admin" : "Customer"}
         </Badge>
         <Button
           type="button"
@@ -366,7 +366,7 @@ function SidebarBody({
   headerAction,
 }: {
   user: { name: string; email: string };
-  role: "customer" | "operator";
+  role: "customer" | "operator" | "admin";
   items: DashboardNavItem[];
   pathname: string;
   onNavigate?: () => void;
@@ -411,7 +411,7 @@ function DrawerLayer({
   logoutPending,
 }: {
   user: { name: string; email: string };
-  role: "customer" | "operator";
+  role: "customer" | "operator" | "admin";
   items: DashboardNavItem[];
   pathname: string;
   onOpenChange: (open: boolean) => void;
@@ -475,7 +475,7 @@ export interface SidebarProps {
   /** Verified session identity (only `name`/`email` are displayed). */
   user: { name: string; email: string };
   /** Role label shown in the dashboard identity area. Defaults to customer. */
-  role?: "customer" | "operator";
+  role?: "customer" | "operator" | "admin";
   /** Controlled open state of the mobile/tablet drawer. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
