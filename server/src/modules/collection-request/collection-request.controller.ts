@@ -1,6 +1,9 @@
 import type { Request, Response } from "express";
 import {
   createCollectionRequest,
+  cancelCustomerCollectionRequest,
+  CustomerCollectionRequestNotFoundError,
+  CustomerCollectionRequestStateError,
   getCustomerCollectionRequestById,
   getCustomerCollectionRequests,
   InvalidCollectionRequestReferenceError,
@@ -107,6 +110,49 @@ export const getCustomerCollectionRequestByIdController = async (
       success: false,
       message: "Failed to retrieve collection request",
     });
+  }
+};
+
+export const cancelCustomerCollectionRequestController = async (
+  req: Request,
+  res: Response
+): Promise<void> => {
+  if (!req.user) {
+    res.status(401).json({ success: false, message: "Authentication required" });
+    return;
+  }
+  const parsedParams = collectionRequestIdSchema.safeParse(req.params);
+  if (!parsedParams.success) {
+    res.status(400).json({ success: false, message: "Invalid collection request ID" });
+    return;
+  }
+  try {
+    const request = await cancelCustomerCollectionRequest(
+      parsedParams.data.id,
+      req.user.id
+    );
+    res.status(200).json({
+      success: true,
+      message: "Collection request cancelled successfully",
+      data: request,
+    });
+  } catch (error) {
+    if (error instanceof CustomerCollectionRequestNotFoundError) {
+      res.status(404).json({ success: false, message: "Collection request not found" });
+      return;
+    }
+    if (error instanceof CustomerCollectionRequestStateError) {
+      res.status(409).json({
+        success: false,
+        message: "This collection request can no longer be cancelled",
+      });
+      return;
+    }
+    console.error(
+      "Cancel customer collection request error:",
+      error instanceof Error ? error.name : "Unknown error"
+    );
+    res.status(500).json({ success: false, message: "Failed to cancel collection request" });
   }
 };
 

@@ -32,6 +32,7 @@ import {
 } from "./admin-request.validation.js";
 import {
   createCollectionRequestController,
+  cancelCustomerCollectionRequestController,
   getCustomerCollectionRequestByIdController,
   getCustomerCollectionRequestsController,
 } from "./collection-request.controller.js";
@@ -51,6 +52,12 @@ router.get(
   requireAuth,
   requireRole("customer"),
   getCustomerCollectionRequestByIdController
+);
+router.patch(
+  "/mine/:id/cancel",
+  requireAuth,
+  requireRole("customer"),
+  cancelCustomerCollectionRequestController
 );
 // Registered before the admin `/:id` route below so `/mine` never matches
 // the `:id` wildcard. Identity comes from the session, not the query.

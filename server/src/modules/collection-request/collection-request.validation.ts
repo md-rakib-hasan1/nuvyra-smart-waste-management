@@ -45,14 +45,17 @@ const collectionRequestStatusSchema = z.enum([
   "AWAITING_PAYMENT",
   "PAID",
   "COMPLETED",
+  // Customer cancellable outcome; added here so the customer's own list
+  // can filter requests they cancelled.
+  "CANCELLED",
 ]);
 
 /**
  * Query schema for the customer's own request list (`GET /mine`).
- * Mirrors the admin/operator list conventions (same status enum, paging
- * bounds and sort order) but only sorts by date and searches by request
- * number. `customerId` is never accepted here — it always comes from the
- * authenticated session.
+ * Mirrors the admin/operator list conventions (status enum, paging bounds
+ * and sort order) plus `CANCELLED` for requests the customer cancelled,
+ * but only sorts by date and searches by request number. `customerId` is
+ * never accepted here — it always comes from the authenticated session.
  */
 export const customerCollectionRequestListQuerySchema = z
   .object({

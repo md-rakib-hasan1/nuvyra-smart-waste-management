@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Types } from "mongoose";
+import { ObjectId, type Document } from "mongodb";
+import { getAuthDatabase } from "../../config/auth.js";
 import CollectionAreaModel from "../../models/collection-area.model.js";
 import CollectionRequestModel from "../../models/collection-request.model.js";
 import WasteCategoryModel from "../../models/waste-category.model.js";
@@ -20,6 +22,17 @@ export class InvalidCollectionRequestReferenceError extends Error {
     super(message);
     this.name = "InvalidCollectionRequestReferenceError";
   }
+}
+
+export class CustomerCollectionRequestNotFoundError extends Error {}
+export class CustomerCollectionRequestStateError extends Error {}
+
+const CUSTOMER_CANCELLABLE_STATUSES = ["REQUESTED", "APPROVED", "SCHEDULED"] as const;
+
+interface OperatorUserDocument extends Document {
+  _id: ObjectId;
+  name?: string;
+  role?: string;
 }
 
 export const calculateEstimatedCollectionFee = (
@@ -127,11 +140,11 @@ export const createCollectionRequest = async (
   return collectionRequest;
 };
 
-export const getCustomerCollectionRequestById = (
+export const getCustomerCollectionRequestById = async (
   requestId: string,
   customerId: string
-) =>
-  CollectionRequestModel.findOne({
+) => {
+  const request = await CollectionRequestModel.findOne({
     _id: requestId,
     customerId,
   })
@@ -144,6 +157,8 @@ export const getCustomerCollectionRequestById = (
       preferredPickupDate: 1,
       preferredTimeSlot: 1,
       additionalInstructions: 1,
+      rejectionReason: 1,
+      operatorId: 1,
       confirmedPickupDate: 1,
       confirmedPickupTimeSlot: 1,
       collectionProofImageReference: 1,
@@ -160,6 +175,48 @@ export const getCustomerCollectionRequestById = (
       { path: "wasteCategories.categoryId", select: "name" },
       { path: "collectionAreaId", select: "name city" },
     ]);
+  if (!request) return null;
+
+  const operatorId = request.operatorId;
+  let assignedOperatorName: string | null = null;
+  if (operatorId && /^[\da-fA-F]{24}$/.test(operatorId)) {
+    const operator = await getAuthDatabase()
+      .collection<OperatorUserDocument>("user")
+      .findOne(
+        { _id: ObjectId.createFromHexString(operatorId), role: "operator" },
+        { projection: { name: 1 } }
+      );
+    assignedOperatorName = operator?.name ?? null;
+  }
+
+  const { operatorId: _operatorId, ...safeRequest } = request.toObject();
+  return { ...safeRequest, assignedOperatorName };
+};
+
+/** Atomically cancels only an owned request that has not started collection. */
+export const cancelCustomerCollectionRequest = async (
+  requestId: string,
+  customerId: string
+) => {
+  const updatedRequest = await CollectionRequestModel.findOneAndUpdate(
+    {
+      _id: requestId,
+      customerId,
+      status: { $in: CUSTOMER_CANCELLABLE_STATUSES },
+    },
+    { $set: { status: "CANCELLED" } },
+    { new: true, runValidators: true }
+  ).select({ _id: 1, status: 1 });
+
+  if (updatedRequest) return updatedRequest;
+
+  const ownedRequest = await CollectionRequestModel.findOne({
+    _id: requestId,
+    customerId,
+  }).select({ _id: 1 });
+  if (!ownedRequest) throw new CustomerCollectionRequestNotFoundError();
+  throw new CustomerCollectionRequestStateError();
+};
 
 const escapeRegex = (value: string): string =>
   value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -29,6 +29,7 @@ const REQUEST_STATUSES = [
   "AWAITING_PAYMENT",
   "PAID",
   "COMPLETED",
+  "CANCELLED",
 ] as const;
 
 const PAGE_SIZE = 10;
@@ -247,6 +248,8 @@ function statusBadgeVariant(status: string): StatusBadgeVariant {
   switch (status) {
     case "REJECTED":
       return "destructive";
+    case "CANCELLED":
+      return "outline";
     case "REQUESTED":
     case "AWAITING_PAYMENT":
       return "secondary";
@@ -404,7 +407,9 @@ function RequestsTable({ requests }: { requests: RequestSummary[] }) {
               className="border-b border-border align-top last:border-b-0 hover:bg-muted/40"
             >
               <td className="px-4 py-3 font-mono text-xs font-semibold break-all text-foreground sm:text-sm">
-                {request.requestNumber}
+                <Link className="underline-offset-4 hover:underline" href={`/dashboard/requests/${request.id}`}>
+                  {request.requestNumber}
+                </Link>
               </td>
               <td className="px-4 py-3 whitespace-nowrap">
                 <div className="font-medium text-foreground">
@@ -456,7 +461,9 @@ function RequestsCardList({ requests }: { requests: RequestSummary[] }) {
           <CardContent className="grid gap-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <span className="font-mono text-xs font-semibold break-all text-foreground sm:text-sm">
-                {request.requestNumber}
+                <Link className="underline-offset-4 hover:underline" href={`/dashboard/requests/${request.id}`}>
+                  {request.requestNumber}
+                </Link>
               </span>
               <Badge variant={statusBadgeVariant(request.status)}>
                 {formatStatusLabel(request.status)}

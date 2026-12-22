@@ -8,6 +8,7 @@ const pageTitles: Record<string, string> = {
   "/dashboard": "Overview",
   "/dashboard/requests": "My Requests",
   "/dashboard/requests/new": "Request Pickup",
+  "/dashboard/requests/[id]": "Request Details",
   "/dashboard/payments": "Payments",
   "/dashboard/history": "Collection History",
   "/dashboard/profile": "Profile",
@@ -25,6 +26,10 @@ function resolveTitle(pathname: string): string {
   const exact = pageTitles[pathname];
   if (exact) {
     return exact;
+  }
+
+  if (/^\/dashboard\/requests\/[^/]+$/.test(pathname)) {
+    return "Request Details";
   }
 
   const prefixes = Object.keys(pageTitles)
