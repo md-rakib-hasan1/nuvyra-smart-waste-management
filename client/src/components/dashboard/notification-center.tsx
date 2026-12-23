@@ -41,16 +41,17 @@ function isNullableString(value: unknown): value is string | null {
 function parseNotification(value: unknown): Notification | null {
   if (!isRecord(value)) return null;
   const {
-    _id,
-    type,
-    title,
-    message,
-    requestId,
-    requestNumber,
-    isRead,
-    readAt,
-    createdAt,
-  } = value;
+  _id,
+  type,
+  title,
+  message,
+  requestId,
+  requestNumber,
+  isRead,
+  createdAt,
+} = value;
+
+const readAt = value.readAt ?? null;
 
   if (
     typeof _id !== "string" ||
@@ -321,11 +322,11 @@ export function NotificationCenter({ role }: { role: AuthRole }) {
         const updated =
           mode === "more"
             ? [
-                ...notifications,
-                ...parsed.notifications.filter(
-                  (item) => !notifications.some((existing) => existing._id === item._id),
-                ),
-              ]
+              ...notifications,
+              ...parsed.notifications.filter(
+                (item) => !notifications.some((existing) => existing._id === item._id),
+              ),
+            ]
             : parsed.notifications;
         paginationRef.current = parsed;
         setPagination(parsed);
@@ -522,8 +523,11 @@ export function NotificationCenter({ role }: { role: AuthRole }) {
         onClick={() => {
           const nextOpen = !open;
           setOpen(nextOpen);
-          if (nextOpen && listStatus === "idle") {
-            void loadNotifications("first");
+
+          if (nextOpen) {
+            void loadNotifications(
+              listStatus === "ready" ? "refresh" : "first"
+            );
           }
         }}
       >
@@ -631,9 +635,8 @@ export function NotificationCenter({ role }: { role: AuthRole }) {
                   return (
                     <li
                       key={notification._id}
-                      className={`relative px-4 py-3 ${
-                        notification.isRead ? "bg-card" : "bg-primary/[0.04]"
-                      }`}
+                      className={`relative px-4 py-3 ${notification.isRead ? "bg-card" : "bg-primary/[0.04]"
+                        }`}
                     >
                       {!notification.isRead && (
                         <span
