@@ -67,6 +67,7 @@ export const operatorDetailsQuerySchema = z
       "AWAITING_PAYMENT",
       "PAID",
       "COMPLETED",
+      "CANCELLED",
     ]).optional(),
     page: z.coerce.number().int().min(1).max(100_000).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(20),

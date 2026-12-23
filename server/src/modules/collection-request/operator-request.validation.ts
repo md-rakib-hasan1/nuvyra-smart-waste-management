@@ -13,6 +13,7 @@ const collectionRequestStatusSchema = z.enum([
   "AWAITING_PAYMENT",
   "PAID",
   "COMPLETED",
+  "CANCELLED",
 ]);
 
 export const assignedCollectionRequestListQuerySchema = z
