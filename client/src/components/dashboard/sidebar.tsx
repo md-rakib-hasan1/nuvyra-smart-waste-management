@@ -4,9 +4,16 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
+import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
 export interface DashboardNavItem {
@@ -92,8 +99,15 @@ const HistoryIcon = navIcon(
 
 const AssistantIcon = navIcon(
   <>
-    <path strokeLinecap="round" strokeLinejoin="round" d="M12 3.75 13.9 9.1l5.35 1.9-5.35 1.9L12 18.25l-1.9-5.35-5.35-1.9 5.35-1.9L12 3.75Z" />
-    <path strokeLinecap="round" d="m19 15 .85 2.15L22 18l-2.15.85L19 21l-.85-2.15L16 18l2.15-.85L19 15Z" />
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      d="M12 3.75 13.9 9.1l5.35 1.9-5.35 1.9L12 18.25l-1.9-5.35-5.35-1.9 5.35-1.9L12 3.75Z"
+    />
+    <path
+      strokeLinecap="round"
+      d="m19 15 .85 2.15L22 18l-2.15.85L19 21l-.85-2.15L16 18l2.15-.85L19 15Z"
+    />
   </>,
 );
 
@@ -106,11 +120,7 @@ const ProfileIcon = navIcon(
 );
 
 const CloseIcon = navIcon(
-  <path
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    d="M6 18 18 6M6 6l12 12"
-  />,
+  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />,
 );
 
 export const SignOutIcon = navIcon(
@@ -124,7 +134,7 @@ export const SignOutIcon = navIcon(
 /**
  * Customer dashboard sections. `available: false` items are rendered as
  * clearly disabled entries (no link) until their backend list APIs exist.
- * Operator/admin dashboards can pass their own `items` to `Sidebar`.
+ * Operator/admin dashboards pass their own `items` to `Sidebar`.
  */
 export const customerDashboardNav: DashboardNavItem[] = [
   {
@@ -171,16 +181,19 @@ export const customerDashboardNav: DashboardNavItem[] = [
   },
 ];
 
-function SidebarBrand() {
-  return (
+function SidebarBrand({ collapsed = false }: { collapsed?: boolean }) {
+  const brandLink = (
     <Link
       href="/"
       aria-label="NUVYRA home"
-      className="inline-flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acid-lime focus-visible:ring-offset-2 focus-visible:ring-offset-deep-pine"
+      className={cn(
+        "inline-flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acid-lime focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar",
+        collapsed && "justify-center",
+      )}
     >
       <span
         aria-hidden="true"
-        className="grid size-9 place-items-center rounded-xl border border-white/15 bg-white/10"
+        className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/15 bg-white/10"
       >
         <svg viewBox="0 0 40 40" fill="none" className="size-6 text-acid-lime">
           <path
@@ -212,10 +225,25 @@ function SidebarBrand() {
           <circle cx="30.6" cy="10" r="2" className="fill-acid-lime" />
         </svg>
       </span>
-      <span className="text-base font-bold tracking-[0.14em] text-cloud">
-        NUVYRA
-      </span>
+      {!collapsed && (
+        <span className="truncate text-base font-bold tracking-[0.14em] text-sidebar-foreground">
+          NUVYRA
+        </span>
+      )}
     </Link>
+  );
+
+  if (!collapsed) {
+    return brandLink;
+  }
+
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{brandLink}</TooltipTrigger>
+      <TooltipContent side="right" sideOffset={10}>
+        NUVYRA Home
+      </TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -233,11 +261,6 @@ function isDashboardActive(
     return false;
   }
 
-  // The most specific section wins: a deeper exact match (e.g.
-  // /dashboard/requests/new → "Request Pickup") suppresses a pure prefix
-  // match (→ "My Requests"), so only one item is ever active. An exact
-  // match can never be suppressed, because a deeper match cannot also
-  // match the exact pathname.
   return !items.some(
     (item) =>
       item.available &&
@@ -250,64 +273,110 @@ function isDashboardActive(
 function DashboardNav({
   items,
   pathname,
+  collapsed = false,
   onNavigate,
 }: {
   items: DashboardNavItem[];
   pathname: string;
+  collapsed?: boolean;
   onNavigate?: () => void;
 }) {
   return (
     <nav
       aria-label="Dashboard"
-      className="min-h-0 flex-1 overflow-y-auto px-3 py-4"
+      className={cn(
+        "min-h-0 flex-1 overflow-y-auto py-4",
+        collapsed ? "px-2" : "px-3",
+      )}
     >
-      <p className="px-3 pb-2 text-[11px] font-semibold tracking-[0.14em] text-cloud/45 uppercase">
-        Menu
-      </p>
+      {!collapsed && (
+        <p className="px-3 pb-2 text-[11px] font-semibold tracking-[0.14em] text-sidebar-foreground/45 uppercase">
+          Menu
+        </p>
+      )}
       <ul className="grid gap-1">
         {items.map((item) => {
           if (!item.available) {
-            return (
-              <li key={item.href}>
-                <span
-                  aria-disabled="true"
-                  className="flex flex-col gap-0.5 rounded-xl px-3 py-2.5 text-cloud/45"
-                >
-                  <span className="flex items-center gap-3 text-sm">
-                    <item.icon className="size-5 shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  <span className="pl-8 text-[10px] font-semibold tracking-[0.12em] text-cloud/55 uppercase">
+            const disabledNode = (
+              <span
+                aria-disabled="true"
+                aria-label={collapsed ? `${item.label} (unavailable)` : undefined}
+                className={cn(
+                  "flex rounded-xl text-sidebar-foreground/45",
+                  collapsed
+                    ? "mx-auto size-11 items-center justify-center"
+                    : "flex-col gap-0.5 px-3 py-2.5",
+                )}
+              >
+                <span className="flex items-center gap-3 text-sm">
+                  <item.icon className="size-5 shrink-0" />
+                  {!collapsed && <span className="truncate">{item.label}</span>}
+                </span>
+                {!collapsed && (
+                  <span className="pl-8 text-[10px] font-semibold tracking-[0.12em] text-sidebar-foreground/55 uppercase">
                     Unavailable
                   </span>
-                </span>
+                )}
+              </span>
+            );
+
+            return (
+              <li key={item.href}>
+                {collapsed ? (
+                  <Tooltip>
+                    <TooltipTrigger asChild>{disabledNode}</TooltipTrigger>
+                    <TooltipContent side="right" sideOffset={10}>
+                      {item.label} (Unavailable)
+                    </TooltipContent>
+                  </Tooltip>
+                ) : (
+                  disabledNode
+                )}
               </li>
             );
           }
 
           const active = isDashboardActive(pathname, item.href, items);
+          const linkNode = (
+            <Link
+              href={item.href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              aria-label={collapsed ? item.label : undefined}
+              className={cn(
+                "relative flex min-h-11 items-center rounded-xl text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acid-lime focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar",
+                collapsed ? "mx-auto size-11 justify-center px-0" : "gap-3 px-3",
+                active
+                  ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                  : "text-sidebar-foreground/75 hover:bg-white/5 hover:text-sidebar-foreground",
+              )}
+            >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-acid-lime",
+                    collapsed && "h-6",
+                  )}
+                />
+              )}
+              <item.icon className="size-5 shrink-0" />
+              {!collapsed && <span className="truncate">{item.label}</span>}
+            </Link>
+          );
+
           return (
             <li key={item.href}>
-              <Link
-                href={item.href}
-                onClick={onNavigate}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-acid-lime focus-visible:ring-offset-2 focus-visible:ring-offset-deep-pine",
-                  active
-                    ? "bg-white/10 font-medium text-acid-lime"
-                    : "text-cloud/75 hover:bg-white/5 hover:text-cloud",
-                )}
-              >
-                {active && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-acid-lime"
-                  />
-                )}
-                <item.icon className="size-5 shrink-0" />
-                <span className="truncate">{item.label}</span>
-              </Link>
+              {collapsed ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>{linkNode}</TooltipTrigger>
+                  <TooltipContent side="right" sideOffset={10}>
+                    {item.label}
+                  </TooltipContent>
+                </Tooltip>
+              ) : (
+                linkNode
+              )}
             </li>
           );
         })}
@@ -319,19 +388,68 @@ function DashboardNav({
 function SidebarIdentity({
   user,
   role,
+  collapsed = false,
   onLogout,
   logoutPending,
 }: {
   user: { name: string; email: string };
   role: "customer" | "operator" | "admin";
+  collapsed?: boolean;
   onLogout: () => void;
   logoutPending: boolean;
 }) {
   const displayName = user.name.trim() || user.email;
   const initials = getInitials(user.name, user.email);
+  const roleLabel =
+    role === "operator" ? "Operator" : role === "admin" ? "Admin" : "Customer";
+
+  if (collapsed) {
+    return (
+      <div className="flex shrink-0 flex-col items-center gap-2.5 border-t border-sidebar-border px-2 py-3.5">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <span
+              tabIndex={0}
+              aria-label={`${displayName} (${roleLabel})`}
+              className="grid size-10 shrink-0 cursor-default place-items-center rounded-full bg-acid-lime text-sm font-bold text-deep-pine outline-none focus-visible:ring-2 focus-visible:ring-acid-lime focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+            >
+              {initials}
+            </span>
+          </TooltipTrigger>
+          <TooltipContent side="right" sideOffset={10}>
+            <div className="grid gap-0.5">
+              <span className="font-semibold">{displayName}</span>
+              <span className="text-[11px] text-muted-foreground">
+                {roleLabel} · {user.email}
+              </span>
+            </div>
+          </TooltipContent>
+        </Tooltip>
+
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onLogout}
+              disabled={logoutPending}
+              aria-label={logoutPending ? "Logging out" : "Log out"}
+              className="text-sidebar-foreground/75 hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-acid-lime"
+            >
+              <SignOutIcon className="size-4" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent side="right" sideOffset={10}>
+            {logoutPending ? "Logging out…" : "Log out"}
+          </TooltipContent>
+        </Tooltip>
+      </div>
+    );
+  }
 
   return (
-    <div className="shrink-0 border-t border-white/10 p-4">
+    <div className="shrink-0 border-t border-sidebar-border p-4">
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
@@ -340,15 +458,17 @@ function SidebarIdentity({
           {initials}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-cloud">
+          <p className="truncate text-sm font-medium text-sidebar-foreground">
             {displayName}
           </p>
-          <p className="truncate text-xs text-cloud/60">{user.email}</p>
+          <p className="truncate text-xs text-sidebar-foreground/60">
+            {user.email}
+          </p>
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
         <Badge variant="secondary" className="border-white/10">
-          {role === "operator" ? "Operator" : role === "admin" ? "Admin" : "Customer"}
+          {roleLabel}
         </Badge>
         <Button
           type="button"
@@ -356,7 +476,7 @@ function SidebarIdentity({
           size="sm"
           onClick={onLogout}
           disabled={logoutPending}
-          className="text-cloud/70 hover:bg-white/10 hover:text-cloud focus-visible:ring-acid-lime"
+          className="text-sidebar-foreground/75 hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-acid-lime"
         >
           <SignOutIcon className="size-4" />
           <span className="sr-only sm:not-sr-only">
@@ -373,6 +493,7 @@ function SidebarBody({
   role,
   items,
   pathname,
+  collapsed = false,
   onNavigate,
   onLogout,
   logoutPending,
@@ -382,6 +503,7 @@ function SidebarBody({
   role: "customer" | "operator" | "admin";
   items: DashboardNavItem[];
   pathname: string;
+  collapsed?: boolean;
   onNavigate?: () => void;
   onLogout: () => void;
   logoutPending: boolean;
@@ -389,18 +511,27 @@ function SidebarBody({
 }) {
   return (
     <>
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-4 py-3.5">
-        <SidebarBrand />
+      <div
+        className={cn(
+          "flex shrink-0 items-center border-b border-sidebar-border py-3.5",
+          collapsed
+            ? "flex-col justify-center gap-2 px-2"
+            : "justify-between gap-2 px-4",
+        )}
+      >
+        <SidebarBrand collapsed={collapsed} />
         {headerAction}
       </div>
       <DashboardNav
         items={items}
         pathname={pathname}
+        collapsed={collapsed}
         onNavigate={onNavigate}
       />
       <SidebarIdentity
         user={user}
         role={role}
+        collapsed={collapsed}
         onLogout={onLogout}
         logoutPending={logoutPending}
       />
@@ -449,7 +580,7 @@ function DrawerLayer({
       <Dialog.Content
         id="dashboard-mobile-navigation"
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(85vw,16rem)] flex-col overflow-hidden border-r border-white/10 bg-deep-pine shadow-2xl outline-none transition-transform duration-200 ease-out",
+          "fixed inset-y-0 left-0 z-50 flex h-dvh w-[min(85vw,16rem)] flex-col overflow-hidden border-r border-sidebar-border bg-sidebar shadow-2xl outline-none transition-transform duration-200 ease-out",
           entered ? "translate-x-0" : "-translate-x-full",
         )}
       >
@@ -472,7 +603,7 @@ function DrawerLayer({
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Close navigation menu"
-                className="shrink-0 text-cloud hover:bg-white/10 hover:text-cloud focus-visible:ring-acid-lime"
+                className="shrink-0 text-sidebar-foreground hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-acid-lime"
               >
                 <CloseIcon className="size-5" />
               </Button>
@@ -492,6 +623,9 @@ export interface SidebarProps {
   /** Controlled open state of the mobile/tablet drawer. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Desktop collapsed (icon-only) mode. */
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
   /** Defaults to `customerDashboardNav`; operator/admin pass their own. */
   items?: DashboardNavItem[];
   onLogout: () => void;
@@ -503,6 +637,8 @@ export function Sidebar({
   role = "customer",
   open,
   onOpenChange,
+  collapsed = false,
+  onToggleCollapse,
   items = customerDashboardNav,
   onLogout,
   logoutPending = false,
@@ -510,8 +646,6 @@ export function Sidebar({
   const pathname = usePathname();
   const previousPathnameRef = useRef(pathname);
 
-  // Close the drawer when the route changes (covers browser back/forward;
-  // nav links close it directly through their onClick as well).
   useEffect(() => {
     if (previousPathnameRef.current === pathname) {
       return;
@@ -523,8 +657,6 @@ export function Sidebar({
     return () => cancelAnimationFrame(frame);
   }, [pathname, onOpenChange]);
 
-  // The persistent sidebar takes over at lg and above; close a drawer that
-  // was left open when the viewport crosses that breakpoint.
   useEffect(() => {
     const mediaQuery = window.matchMedia("(min-width: 1024px)");
     function handleDesktop(event: MediaQueryListEvent) {
@@ -536,19 +668,64 @@ export function Sidebar({
     return () => mediaQuery.removeEventListener("change", handleDesktop);
   }, [onOpenChange]);
 
+  const collapseToggle = onToggleCollapse ? (
+    collapsed ? (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={onToggleCollapse}
+            aria-label="Expand sidebar"
+            aria-expanded={false}
+            aria-controls="dashboard-desktop-sidebar"
+            className="shrink-0 text-sidebar-foreground/75 hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-acid-lime"
+          >
+            <PanelLeftOpen aria-hidden="true" className="size-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="right" sideOffset={10}>
+          Expand sidebar
+        </TooltipContent>
+      </Tooltip>
+    ) : (
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon-sm"
+        onClick={onToggleCollapse}
+        aria-label="Collapse sidebar"
+        aria-expanded={true}
+        aria-controls="dashboard-desktop-sidebar"
+        title="Collapse sidebar"
+        className="shrink-0 text-sidebar-foreground/75 hover:bg-white/10 hover:text-sidebar-foreground focus-visible:ring-acid-lime"
+      >
+        <PanelLeftClose aria-hidden="true" className="size-4" />
+      </Button>
+    )
+  ) : undefined;
+
   return (
-    <>
+    <TooltipProvider delayDuration={120}>
       <aside
+        id="dashboard-desktop-sidebar"
         aria-label="Dashboard sidebar"
-        className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-white/10 bg-deep-pine lg:flex"
+        data-state={collapsed ? "collapsed" : "expanded"}
+        className={cn(
+          "sticky top-0 hidden h-dvh shrink-0 flex-col overflow-hidden border-r border-sidebar-border bg-sidebar transition-[width] duration-200 ease-out lg:flex",
+          collapsed ? "w-[4.25rem]" : "w-64",
+        )}
       >
         <SidebarBody
           user={user}
           role={role}
           items={items}
           pathname={pathname}
+          collapsed={collapsed}
           onLogout={onLogout}
           logoutPending={logoutPending}
+          headerAction={collapseToggle}
         />
       </aside>
 
@@ -565,6 +742,6 @@ export function Sidebar({
           />
         </Dialog.Portal>
       </Dialog.Root>
-    </>
+    </TooltipProvider>
   );
 }

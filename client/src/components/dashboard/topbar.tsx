@@ -1,8 +1,10 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { Menu, PanelLeft } from "lucide-react";
 import { SignOutIcon, getInitials } from "@/components/dashboard/sidebar";
 import { NotificationCenter } from "@/components/dashboard/notification-center";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import type { AuthRole } from "@/components/layout/navbar";
 
@@ -81,8 +83,14 @@ function resolveBreadcrumb(pathname: string): string[] {
   const segments = pathname.split("/").filter(Boolean);
   const isOperatorRoute = pathname.startsWith("/operator/");
   const isAdminRoute = pathname.startsWith("/admin/");
-  const root = isOperatorRoute ? "/operator" : isAdminRoute ? "/admin" : "/dashboard";
-  const crumbs = [isOperatorRoute ? "Operator" : isAdminRoute ? "Admin" : "Dashboard"];
+  const root = isOperatorRoute
+    ? "/operator"
+    : isAdminRoute
+      ? "/admin"
+      : "/dashboard";
+  const crumbs = [
+    isOperatorRoute ? "Operator" : isAdminRoute ? "Admin" : "Dashboard",
+  ];
   let accumulated = root;
 
   for (const segment of segments.slice(1)) {
@@ -93,30 +101,15 @@ function resolveBreadcrumb(pathname: string): string[] {
   return crumbs.slice(0, -1);
 }
 
-function MenuIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.8}
-      stroke="currentColor"
-      className={className}
-    >
-      <path
-        strokeLinecap="round"
-        d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
-      />
-    </svg>
-  );
-}
-
 export interface TopbarProps {
   /** Verified session identity (only `name`/`email` are displayed). */
   user: { name: string; email: string };
   /** Whether the mobile drawer is open (mirrored on the menu button). */
   menuOpen: boolean;
   role: AuthRole;
+  /** Desktop sidebar collapsed state. */
+  sidebarCollapsed?: boolean;
+  onToggleSidebar?: () => void;
   onOpenMenu: () => void;
   onLogout: () => void;
   logoutPending: boolean;
@@ -126,6 +119,8 @@ export function Topbar({
   user,
   menuOpen,
   role,
+  sidebarCollapsed = false,
+  onToggleSidebar,
   onOpenMenu,
   onLogout,
   logoutPending,
@@ -138,7 +133,7 @@ export function Topbar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-background/95 backdrop-blur">
-      <div className="flex min-h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <div className="flex min-h-16 items-center gap-2 px-4 sm:gap-3 sm:px-6 lg:px-8">
         <Button
           type="button"
           variant="outline"
@@ -149,8 +144,25 @@ export function Topbar({
           aria-controls={menuOpen ? "dashboard-mobile-navigation" : undefined}
           onClick={onOpenMenu}
         >
-          <MenuIcon className="size-5" />
+          <Menu aria-hidden="true" className="size-5" />
         </Button>
+
+        {onToggleSidebar && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            data-slot="sidebar-trigger"
+            className="hidden shrink-0 lg:inline-flex"
+            aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!sidebarCollapsed}
+            aria-controls="dashboard-desktop-sidebar"
+            title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            onClick={onToggleSidebar}
+          >
+            <PanelLeft aria-hidden="true" className="size-5" />
+          </Button>
+        )}
 
         <div className="min-w-0 flex-1">
           <p className="truncate text-xs text-muted-foreground">
@@ -161,11 +173,12 @@ export function Topbar({
           </h1>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
+          <ThemeToggle />
           <NotificationCenter role={role} />
           <span
             aria-hidden="true"
-            className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
+            className="hidden size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground sm:grid"
           >
             {initials}
           </span>
@@ -178,6 +191,7 @@ export function Topbar({
             size="sm"
             onClick={onLogout}
             disabled={logoutPending}
+            aria-label={logoutPending ? "Logging out" : "Log out"}
           >
             <SignOutIcon className="size-4" />
             <span className="sr-only sm:not-sr-only">

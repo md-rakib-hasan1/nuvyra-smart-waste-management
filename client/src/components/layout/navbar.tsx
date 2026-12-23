@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
+import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/sonner";
 import { apiFetch } from "@/lib/api";
@@ -413,42 +414,45 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
           ))}
         </nav>
 
-        <AccountControls props={accountProps} />
+        <div className="flex shrink-0 items-center gap-2">
+          <ThemeToggle />
+          <AccountControls props={accountProps} />
 
-        <Button
-          ref={mobileMenuButtonRef}
-          type="button"
-          variant="outline"
-          size="icon"
-          className="lg:hidden"
-          aria-label={
-            mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
-          }
-          aria-expanded={mobileMenuOpen}
-          aria-controls="public-mobile-navigation"
-          onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
-        >
-          <span
-            aria-hidden="true"
-            className="flex size-5 flex-col justify-center gap-1"
+          <Button
+            ref={mobileMenuButtonRef}
+            type="button"
+            variant="outline"
+            size="icon"
+            className="lg:hidden"
+            aria-label={
+              mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"
+            }
+            aria-expanded={mobileMenuOpen}
+            aria-controls="public-mobile-navigation"
+            onClick={() => setMobileMenuOpen((isOpen) => !isOpen)}
           >
             <span
-              className={`h-0.5 w-full rounded bg-current transition-transform ${
-                mobileMenuOpen ? "translate-y-1.5 rotate-45" : ""
-              }`}
-            />
-            <span
-              className={`h-0.5 w-full rounded bg-current transition-opacity ${
-                mobileMenuOpen ? "opacity-0" : ""
-              }`}
-            />
-            <span
-              className={`h-0.5 w-full rounded bg-current transition-transform ${
-                mobileMenuOpen ? "-translate-y-1.5 -rotate-45" : ""
-              }`}
-            />
-          </span>
-        </Button>
+              aria-hidden="true"
+              className="flex size-5 flex-col justify-center gap-1"
+            >
+              <span
+                className={`h-0.5 w-full rounded bg-current transition-transform ${
+                  mobileMenuOpen ? "translate-y-1.5 rotate-45" : ""
+                }`}
+              />
+              <span
+                className={`h-0.5 w-full rounded bg-current transition-opacity ${
+                  mobileMenuOpen ? "opacity-0" : ""
+                }`}
+              />
+              <span
+                className={`h-0.5 w-full rounded bg-current transition-transform ${
+                  mobileMenuOpen ? "-translate-y-1.5 -rotate-45" : ""
+                }`}
+              />
+            </span>
+          </Button>
+        </div>
       </div>
 
       <div

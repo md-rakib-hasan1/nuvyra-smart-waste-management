@@ -277,7 +277,7 @@ export function CustomerDashboardOverview() {
       <section aria-label="Collection statistics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {statItems.map((item, index) => (
           <Card key={item.label} className="relative min-h-32 border-border/80 shadow-sm">
-            <div aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${index % 2 === 0 ? "bg-primary" : "bg-secondary"}`} />
+            <div aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${index % 2 === 0 ? "bg-primary" : "bg-deep-pine dark:bg-acid-lime"}`} />
             <CardHeader className="pb-0">
               <CardDescription>{item.label}</CardDescription>
               <CardTitle className="text-2xl tracking-tight sm:text-3xl">{item.value}</CardTitle>
@@ -286,7 +286,7 @@ export function CustomerDashboardOverview() {
           </Card>
         ))}
         <Card className="relative min-h-32 border-border/80 shadow-sm">
-          <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-secondary" />
+          <div aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-deep-pine dark:bg-acid-lime" />
           <CardHeader className="pb-0"><CardDescription>Total Amount Paid</CardDescription></CardHeader>
           <CardContent className="grid gap-1.5">
             {data.totalAmountPaidByCurrency.length > 0 ? data.totalAmountPaidByCurrency.map((entry) => (

@@ -2,6 +2,7 @@
 
 import { Geist } from "next/font/google";
 import Link from "next/link";
+import { THEME_INIT_SCRIPT } from "@/components/theme/theme-provider";
 import { Button } from "@/components/ui/button";
 import "./globals.css";
 
@@ -17,9 +18,10 @@ interface GlobalErrorProps {
 
 export default function GlobalError({ reset }: GlobalErrorProps) {
   return (
-    <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${geistSans.variable} h-full antialiased`}>
       <head>
         <title>Internal Server Error | NUVYRA</title>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col">
         <main className="grid min-h-dvh flex-1 place-items-center px-4 py-16 sm:px-6 lg:px-8">

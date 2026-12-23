@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sidebar } from "@/components/dashboard/sidebar";
-import { Topbar } from "@/components/dashboard/topbar";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
@@ -199,26 +198,16 @@ export default function DashboardLayout({
     const { user } = guard;
 
     return (
-      <div className="flex min-h-dvh w-full overflow-x-clip">
-        <Sidebar
-          user={user}
-          open={drawerOpen}
-          onOpenChange={setDrawerOpen}
-          onLogout={handleLogout}
-          logoutPending={logoutPending}
-        />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar
-            user={user}
-            menuOpen={drawerOpen}
-            role="customer"
-            onOpenMenu={() => setDrawerOpen(true)}
-            onLogout={handleLogout}
-            logoutPending={logoutPending}
-          />
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
-        </div>
-      </div>
+      <DashboardShell
+        user={user}
+        role="customer"
+        drawerOpen={drawerOpen}
+        onDrawerOpenChange={setDrawerOpen}
+        onLogout={handleLogout}
+        logoutPending={logoutPending}
+      >
+        {children}
+      </DashboardShell>
     );
   }
 

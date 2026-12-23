@@ -222,7 +222,7 @@ export function OperatorDashboardOverview() {
       <section aria-label="Operator collection metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((item, index) => (
           <Card key={item.label} className="relative min-h-32 border-border/80 shadow-sm">
-            <div aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${index % 2 === 0 ? "bg-primary" : "bg-secondary"}`} />
+            <div aria-hidden="true" className={`absolute inset-y-0 left-0 w-1 ${index % 2 === 0 ? "bg-primary" : "bg-deep-pine dark:bg-acid-lime"}`} />
             <CardHeader className="pb-0">
               <CardDescription>{item.label}</CardDescription>
               <CardTitle className="text-2xl tracking-tight sm:text-3xl">{item.value}</CardTitle>
@@ -274,7 +274,7 @@ export function OperatorDashboardOverview() {
                         <span className="min-w-0 truncate font-medium">{item.categoryName ?? "Unnamed category"}</span>
                         <span className="shrink-0 tabular-nums text-muted-foreground">{numberFormatter.format(item.collectedWeightKg)} kg</span>
                       </div>
-                      <div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-secondary transition-[width]" style={{ width: `${width}%` }} /></div>
+                      <div aria-hidden="true" className="h-2.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-deep-pine transition-[width] dark:bg-acid-lime" style={{ width: `${width}%` }} /></div>
                     </li>
                   );
                 })}
@@ -297,7 +297,7 @@ export function OperatorDashboardOverview() {
                 </li>
                 <li>
                   <div className="mb-2 flex items-center justify-between gap-3 text-sm"><span className="font-medium">Non-recyclable</span><span className="tabular-nums text-muted-foreground">{numberFormatter.format(recyclingWeightTotals.nonRecyclableWeightKg)} kg</span></div>
-                  <div aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-secondary" style={{ width: `${(recyclingWeightTotals.nonRecyclableWeightKg / recyclingMax) * 100}%` }} /></div>
+                  <div aria-hidden="true" className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-deep-pine dark:bg-acid-lime" style={{ width: `${(recyclingWeightTotals.nonRecyclableWeightKg / recyclingMax) * 100}%` }} /></div>
                 </li>
               </ul>
             )}

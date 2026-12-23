@@ -143,7 +143,7 @@ export function CustomerPaymentDetails({ transactionId }: { transactionId: strin
     <div className="mx-auto grid w-full max-w-4xl gap-5">
       <Button asChild variant="outline" className="w-fit"><Link href="/dashboard/payments">Back to payment history</Link></Button>
       <Card className="overflow-hidden border-primary/15 shadow-sm">
-        <div aria-hidden="true" className="h-1.5 bg-gradient-to-r from-primary via-secondary to-acid-lime" />
+        <div aria-hidden="true" className="h-1.5 bg-gradient-to-r from-primary via-deep-pine to-acid-lime dark:via-emerald" />
         <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
           <div><CardDescription>Payment transaction</CardDescription><CardTitle className="mt-1 font-mono text-base break-all sm:text-lg">{transaction.id}</CardTitle></div>
           <Badge variant={transaction.status === "PAID" ? "default" : transaction.status === "FAILED" ? "destructive" : "outline"}>{formatStatus(transaction.status)}</Badge>

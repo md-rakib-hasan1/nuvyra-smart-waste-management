@@ -7,6 +7,7 @@ import type { AuthRole } from "@/components/layout/navbar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { saveAuthToken } from "@/lib/auth-storage";
@@ -116,20 +117,25 @@ interface FieldProps extends ComponentProps<typeof Input> {
   error?: string;
 }
 
-function Field({ id, label, error, ...inputProps }: FieldProps) {
+function Field({ id, label, error, type, ...inputProps }: FieldProps) {
   const errorId = `${id}-error`;
+  const commonProps = {
+    id,
+    "aria-invalid": error ? true : undefined,
+    "aria-describedby": error ? errorId : undefined,
+    ...inputProps,
+  };
 
   return (
     <div className="grid gap-2">
       <label htmlFor={id} className="text-sm font-medium text-foreground">
         {label}
       </label>
-      <Input
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error ? errorId : undefined}
-        {...inputProps}
-      />
+      {type === "password" ? (
+        <PasswordInput {...commonProps} />
+      ) : (
+        <Input type={type} {...commonProps} />
+      )}
       {error ? (
         <p id={errorId} className="text-sm text-destructive">
           {error}

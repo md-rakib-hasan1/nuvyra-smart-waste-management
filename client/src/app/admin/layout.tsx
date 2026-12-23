@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sidebar, type DashboardNavItem } from "@/components/dashboard/sidebar";
-import { Topbar } from "@/components/dashboard/topbar";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import type { DashboardNavItem } from "@/components/dashboard/sidebar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
@@ -95,7 +95,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
     }
   }
 
-  if (guard.status === "ready") return <div className="flex min-h-dvh w-full overflow-x-clip"><Sidebar user={guard.user} role="admin" items={adminNavigation} open={drawerOpen} onOpenChange={setDrawerOpen} onLogout={handleLogout} logoutPending={logoutPending} /><div className="flex min-w-0 flex-1 flex-col"><Topbar user={guard.user} menuOpen={drawerOpen} role="admin" onOpenMenu={() => setDrawerOpen(true)} onLogout={handleLogout} logoutPending={logoutPending} /><main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main></div></div>;
+  if (guard.status === "ready") return <DashboardShell user={guard.user} role="admin" items={adminNavigation} drawerOpen={drawerOpen} onDrawerOpenChange={setDrawerOpen} onLogout={handleLogout} logoutPending={logoutPending}>{children}</DashboardShell>;
   if (guard.status === "failed") return <div className="grid min-h-dvh place-items-center px-4"><div role="alert" className="grid w-full max-w-sm gap-4 rounded-xl border border-border bg-card p-8 text-center shadow-sm"><h1 className="text-base font-semibold">We couldn&apos;t verify your session</h1><p className="text-sm text-muted-foreground">Check your connection and try again. Your saved sign-in was not removed.</p><Button type="button" onClick={handleRetry} className="justify-self-center">Try again</Button></div></div>;
   return <GuardPlaceholder message={guard.status === "redirecting" ? "Redirecting..." : "Checking your session..."} />;
 }

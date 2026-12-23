@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useTheme } from "@/components/theme/theme-provider";
 import { cn } from "@/lib/utils";
 import { Toaster as SonnerToaster, type ToasterProps } from "sonner";
 
@@ -46,7 +47,7 @@ const semanticToastStyle: SemanticToastStyle = {
 export function Toaster({
   className,
   position = "bottom-center",
-  theme = "system",
+  theme,
   offset = 24,
   mobileOffset = { bottom: 16, left: 16, right: 16 },
   richColors = true,
@@ -54,12 +55,14 @@ export function Toaster({
   toastOptions,
   ...props
 }: ToasterProps) {
+  const { resolvedTheme } = useTheme();
+
   return (
     <SonnerToaster
       {...props}
       className={cn("font-sans", className)}
       position={position}
-      theme={theme}
+      theme={theme ?? resolvedTheme}
       offset={offset}
       mobileOffset={mobileOffset}
       richColors={richColors}

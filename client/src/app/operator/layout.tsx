@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Sidebar, type DashboardNavItem } from "@/components/dashboard/sidebar";
-import { Topbar } from "@/components/dashboard/topbar";
+import { DashboardShell } from "@/components/dashboard/dashboard-shell";
+import type { DashboardNavItem } from "@/components/dashboard/sidebar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
@@ -168,13 +168,17 @@ export default function OperatorLayout({ children }: LayoutProps<"/operator">) {
 
   if (guard.status === "ready") {
     return (
-      <div className="flex min-h-dvh w-full overflow-x-clip">
-        <Sidebar user={guard.user} role="operator" items={operatorNavigation} open={drawerOpen} onOpenChange={setDrawerOpen} onLogout={handleLogout} logoutPending={logoutPending} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar user={guard.user} menuOpen={drawerOpen} role="operator" onOpenMenu={() => setDrawerOpen(true)} onLogout={handleLogout} logoutPending={logoutPending} />
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
-        </div>
-      </div>
+      <DashboardShell
+        user={guard.user}
+        role="operator"
+        items={operatorNavigation}
+        drawerOpen={drawerOpen}
+        onDrawerOpenChange={setDrawerOpen}
+        onLogout={handleLogout}
+        logoutPending={logoutPending}
+      >
+        {children}
+      </DashboardShell>
     );
   }
 
