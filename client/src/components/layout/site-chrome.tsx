@@ -10,9 +10,18 @@ import { PublicNavbar } from "@/components/layout/navbar";
  * Public chrome (navbar + footer) is hidden on the customer dashboard and its
  * nested routes. The dashboard renders its own shell instead.
  */
+
 function isDashboardPath(pathname: string): boolean {
-  return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+  return (
+    pathname === "/dashboard" ||
+    pathname.startsWith("/dashboard/") ||
+    pathname === "/admin" ||
+    pathname.startsWith("/admin/") ||
+    pathname === "/operator" ||
+    pathname.startsWith("/operator/")
+  );
 }
+
 
 function ChromeSwitch({ children }: { children: ReactNode }) {
   const pathname = usePathname();
