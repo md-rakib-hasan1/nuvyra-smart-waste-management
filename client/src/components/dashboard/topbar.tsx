@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { Menu, PanelLeft } from "lucide-react";
 import { SignOutIcon, getInitials } from "@/components/dashboard/sidebar";
@@ -103,7 +104,7 @@ function resolveBreadcrumb(pathname: string): string[] {
 
 export interface TopbarProps {
   /** Verified session identity (only `name`/`email` are displayed). */
-  user: { name: string; email: string };
+  user: { name: string; email: string; image?: string | null };
   /** Whether the mobile drawer is open (mirrored on the menu button). */
   menuOpen: boolean;
   role: AuthRole;
@@ -128,7 +129,7 @@ export function Topbar({
   const pathname = usePathname();
   const title = resolveTitle(pathname);
   const parents = resolveBreadcrumb(pathname);
-  const displayName = user.name.trim() || user.email;
+  const displayName = user.name.trim() || "User";
   const initials = getInitials(user.name, user.email);
 
   return (
@@ -178,9 +179,11 @@ export function Topbar({
           <NotificationCenter role={role} />
           <span
             aria-hidden="true"
-            className="hidden size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground sm:grid"
+            className="relative hidden size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground sm:grid"
           >
-            {initials}
+            {user.image ? (
+              <Image src={user.image} alt="" fill sizes="36px" className="object-cover" unoptimized />
+            ) : initials}
           </span>
           <span className="sr-only text-sm font-medium text-foreground md:not-sr-only md:block md:max-w-40 md:truncate">
             {displayName}
@@ -195,7 +198,7 @@ export function Topbar({
           >
             <SignOutIcon className="size-4" />
             <span className="sr-only sm:not-sr-only">
-              {logoutPending ? "Logging out…" : "Log out"}
+              {logoutPending ? "Logging outâ€¦" : "Log out"}
             </span>
           </Button>
         </div>
@@ -203,3 +206,4 @@ export function Topbar({
     </header>
   );
 }
+

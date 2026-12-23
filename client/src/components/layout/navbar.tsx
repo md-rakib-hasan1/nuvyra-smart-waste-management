@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
@@ -16,6 +17,7 @@ export interface NavbarUser {
   name: string;
   email: string;
   role: AuthRole;
+  image: string | null;
 }
 
 export type PublicNavbarProps =
@@ -43,6 +45,12 @@ const dashboardDestinations: Record<AuthRole, string> = {
   admin: "/admin/dashboard",
 };
 
+const profileDestinations: Record<AuthRole, string> = {
+  customer: "/dashboard/profile",
+  operator: "/operator/profile",
+  admin: "/admin/profile",
+};
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -57,7 +65,7 @@ function parseNavbarUser(data: unknown): NavbarUser | null {
     return null;
   }
 
-  const { id, name, email, role } = data.user;
+  const { id, name, email, role, image } = data.user;
   if (
     typeof id !== "string" ||
     id.trim().length === 0 ||
@@ -73,7 +81,7 @@ function parseNavbarUser(data: unknown): NavbarUser | null {
     return null;
   }
 
-  return { id, name, email, role };
+  return { id, name, email, role, image: typeof image === "string" && image.trim() ? image : null };
 }
 
 function Brand() {
@@ -140,7 +148,7 @@ function ProfileMenu({
   onNavigate?: () => void;
 }) {
   const detailsRef = useRef<HTMLDetailsElement>(null);
-  const displayName = user.name.trim() || user.email;
+  const displayName = user.name.trim();
   const initials = displayName
     .split(/\s+/)
     .slice(0, 2)
@@ -176,18 +184,14 @@ function ProfileMenu({
         aria-label={`Profile menu for ${displayName}`}
         className="flex min-h-11 w-full cursor-pointer list-none items-center gap-2 rounded-xl px-2 py-1 text-left outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden lg:w-auto"
       >
-        <span
-          aria-hidden="true"
-          className="grid size-9 shrink-0 place-items-center rounded-full bg-secondary text-sm font-semibold text-secondary-foreground"
-        >
-          {initials}
+        <span className="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-secondary text-sm font-semibold text-secondary-foreground">
+          {user.image ? (
+            <Image src={user.image} alt="" fill sizes="36px" className="object-cover" unoptimized />
+          ) : initials}
         </span>
         <span className="min-w-0 flex-1 lg:max-w-36">
           <span className="block truncate text-sm font-medium text-foreground">
             {displayName}
-          </span>
-          <span className="block truncate text-xs text-muted-foreground">
-            {user.email}
           </span>
         </span>
         <svg
@@ -210,7 +214,6 @@ function ProfileMenu({
           <p className="truncate text-sm font-medium text-foreground">
             {displayName}
           </p>
-          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
         </div>
         <Link
           href={profileHref}
@@ -277,7 +280,7 @@ function AccountControls({
       <ProfileMenu
         user={props.user}
         onLogout={props.onLogout}
-        profileHref={props.profileHref ?? "/profile"}
+        profileHref={props.profileHref ?? profileDestinations[props.user.role]}
         onNavigate={onNavigate}
       />
     </div>
@@ -487,3 +490,4 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
     </header>
   );
 }
+

@@ -1,5 +1,6 @@
-"use client";
+﻿"use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -392,13 +393,13 @@ function SidebarIdentity({
   onLogout,
   logoutPending,
 }: {
-  user: { name: string; email: string };
+  user: { name: string; email: string; image?: string | null };
   role: "customer" | "operator" | "admin";
   collapsed?: boolean;
   onLogout: () => void;
   logoutPending: boolean;
 }) {
-  const displayName = user.name.trim() || user.email;
+  const displayName = user.name.trim() || "User";
   const initials = getInitials(user.name, user.email);
   const roleLabel =
     role === "operator" ? "Operator" : role === "admin" ? "Admin" : "Customer";
@@ -411,17 +412,19 @@ function SidebarIdentity({
             <span
               tabIndex={0}
               aria-label={`${displayName} (${roleLabel})`}
-              className="grid size-10 shrink-0 cursor-default place-items-center rounded-full bg-acid-lime text-sm font-bold text-deep-pine outline-none focus-visible:ring-2 focus-visible:ring-acid-lime focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
+              className="relative grid size-10 shrink-0 cursor-default place-items-center overflow-hidden rounded-full bg-acid-lime text-sm font-bold text-deep-pine outline-none focus-visible:ring-2 focus-visible:ring-acid-lime focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar"
             >
-              {initials}
+              {user.image ? (
+                <Image src={user.image} alt="" fill sizes="40px" className="object-cover" unoptimized />
+              ) : initials}
             </span>
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={10}>
             <div className="grid gap-0.5">
               <span className="font-semibold">{displayName}</span>
               <span className="text-[11px] text-muted-foreground">
-                {roleLabel} · {user.email}
-              </span>
+  {roleLabel}
+</span>
             </div>
           </TooltipContent>
         </Tooltip>
@@ -441,7 +444,7 @@ function SidebarIdentity({
             </Button>
           </TooltipTrigger>
           <TooltipContent side="right" sideOffset={10}>
-            {logoutPending ? "Logging out…" : "Log out"}
+            {logoutPending ? "Logging outâ€¦" : "Log out"}
           </TooltipContent>
         </Tooltip>
       </div>
@@ -453,17 +456,17 @@ function SidebarIdentity({
       <div className="flex items-center gap-3">
         <span
           aria-hidden="true"
-          className="grid size-10 shrink-0 place-items-center rounded-full bg-acid-lime text-sm font-bold text-deep-pine"
+          className="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-acid-lime text-sm font-bold text-deep-pine"
         >
-          {initials}
+          {user.image ? (
+            <Image src={user.image} alt="" fill sizes="40px" className="object-cover" unoptimized />
+          ) : initials}
         </span>
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-sidebar-foreground">
             {displayName}
           </p>
-          <p className="truncate text-xs text-sidebar-foreground/60">
-            {user.email}
-          </p>
+
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between gap-2">
@@ -480,7 +483,7 @@ function SidebarIdentity({
         >
           <SignOutIcon className="size-4" />
           <span className="sr-only sm:not-sr-only">
-            {logoutPending ? "Logging out…" : "Log out"}
+            {logoutPending ? "Logging outâ€¦" : "Log out"}
           </span>
         </Button>
       </div>
@@ -499,7 +502,7 @@ function SidebarBody({
   logoutPending,
   headerAction,
 }: {
-  user: { name: string; email: string };
+  user: { name: string; email: string; image?: string | null };
   role: "customer" | "operator" | "admin";
   items: DashboardNavItem[];
   pathname: string;
@@ -554,7 +557,7 @@ function DrawerLayer({
   onLogout,
   logoutPending,
 }: {
-  user: { name: string; email: string };
+  user: { name: string; email: string; image?: string | null };
   role: "customer" | "operator" | "admin";
   items: DashboardNavItem[];
   pathname: string;
@@ -617,7 +620,7 @@ function DrawerLayer({
 
 export interface SidebarProps {
   /** Verified session identity (only `name`/`email` are displayed). */
-  user: { name: string; email: string };
+  user: { name: string; email: string; image?: string | null };
   /** Role label shown in the dashboard identity area. Defaults to customer. */
   role?: "customer" | "operator" | "admin";
   /** Controlled open state of the mobile/tablet drawer. */
@@ -745,3 +748,5 @@ export function Sidebar({
     </TooltipProvider>
   );
 }
+
+

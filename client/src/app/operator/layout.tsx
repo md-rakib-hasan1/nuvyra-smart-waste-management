@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -55,7 +55,17 @@ const operatorNavigation: DashboardNavItem[] = [
       </svg>
     ),
   },
-];
+  {
+    label: "Profile Settings",
+    href: "/operator/profile",
+    available: true,
+    icon: ({ className }) => (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className}>
+        <circle cx="12" cy="8" r="3.5" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 20a7 7 0 0 1 14 0" />
+      </svg>
+    ),
+  },];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -196,3 +206,4 @@ export default function OperatorLayout({ children }: LayoutProps<"/operator">) {
 
   return <GuardPlaceholder message={guard.status === "redirecting" ? "Redirecting..." : "Checking your session..."} />;
 }
+

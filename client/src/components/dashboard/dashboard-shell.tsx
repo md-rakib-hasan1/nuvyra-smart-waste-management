@@ -1,6 +1,6 @@
-"use client";
+﻿"use client";
 
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import type { AuthRole } from "@/components/layout/navbar";
 import {
@@ -71,7 +71,7 @@ export function useSidebarCollapsed() {
 }
 
 export interface DashboardShellProps {
-  user: { name: string; email: string };
+  user: { name: string; email: string; image?: string | null };
   role: AuthRole;
   items?: DashboardNavItem[];
   drawerOpen: boolean;
@@ -92,11 +92,33 @@ export function DashboardShell({
   children,
 }: DashboardShellProps) {
   const { collapsed, toggleCollapsed } = useSidebarCollapsed();
+  const [displayUser, setDisplayUser] = useState(user);
+
+  useEffect(() => {
+    function handleProfileUpdated(event: Event) {
+      const detail = (event as CustomEvent<{
+        name?: string;
+        image?: string | null;
+      }>).detail;
+      if (!detail) return;
+      setDisplayUser((current) => ({
+        ...current,
+        ...(typeof detail.name === "string" ? { name: detail.name } : {}),
+        ...(typeof detail.image === "string" || detail.image === null
+          ? { image: detail.image }
+          : {}),
+      }));
+    }
+    window.addEventListener("nuvyra:profile-updated", handleProfileUpdated);
+    return () => {
+      window.removeEventListener("nuvyra:profile-updated", handleProfileUpdated);
+    };
+  }, []);
 
   return (
     <div className="flex min-h-dvh w-full overflow-x-clip">
       <Sidebar
-        user={user}
+        user={displayUser}
         role={role}
         items={items}
         open={drawerOpen}
@@ -108,7 +130,7 @@ export function DashboardShell({
       />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar
-          user={user}
+          user={displayUser}
           menuOpen={drawerOpen}
           role={role}
           sidebarCollapsed={collapsed}
@@ -124,3 +146,5 @@ export function DashboardShell({
     </div>
   );
 }
+
+

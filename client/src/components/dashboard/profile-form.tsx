@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, ComponentProps, FormEvent } from "react";
@@ -31,7 +31,7 @@ interface ProfileUser {
   emailVerified: boolean;
   phoneNumber: string;
   createdAt: string | null;
-  role: "customer";
+  role: "customer" | "operator" | "admin";
 }
 
 type ProfileField = "name" | "phoneNumber";
@@ -48,7 +48,7 @@ const ACCEPTED_IMAGE_TYPES = [
 const MAX_IMAGE_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 // ---------------------------------------------------------------------------
-// Validation — mirrors the backend schemas this repository actually uses:
+// Validation â€” mirrors the backend schemas this repository actually uses:
 // - name: `customerRegistrationSchema.shape.name` (trim, 2-100)
 // - phoneNumber: `createOperatorSchema.shape.phoneNumber` (trim, <=25,
 //   `^\+?[0-9\s()-]+$`, 7-15 digits), additionally allowing an empty value
@@ -96,7 +96,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
 
-/** Strictly validates `GET /api/auth/get-session` user data (customer only). */
+/** Strictly validates `GET /api/auth/get-session` user data. */
 function parseProfileUser(data: unknown): ProfileUser | null {
   if (!isRecord(data) || !isRecord(data.user)) {
     return null;
@@ -115,7 +115,7 @@ function parseProfileUser(data: unknown): ProfileUser | null {
     return null;
   }
 
-  if (role !== "customer") {
+  if (role !== "customer" && role !== "operator" && role !== "admin") {
     return null;
   }
 
@@ -128,7 +128,7 @@ function parseProfileUser(data: unknown): ProfileUser | null {
     phoneNumber: typeof phoneNumber === "string" ? phoneNumber : "",
     createdAt:
       typeof createdAt === "string" && createdAt.length > 0 ? createdAt : null,
-    role: "customer",
+    role,
   };
 }
 
@@ -279,6 +279,11 @@ export function ProfileForm() {
       }
 
       setUser(next);
+      window.dispatchEvent(
+        new CustomEvent("nuvyra:profile-updated", {
+          detail: { name: next.name, image: next.image },
+        }),
+      );
       return true;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -557,7 +562,7 @@ export function ProfileForm() {
   if (loadStatus === "loading") {
     return (
       <div role="status" aria-live="polite" className="grid gap-6">
-        <span className="sr-only">Loading your profile…</span>
+        <span className="sr-only">Loading your profileâ€¦</span>
         <Card>
           <CardContent className="grid gap-4">
             <Skeleton className="size-20 rounded-full" />
@@ -655,7 +660,7 @@ export function ProfileForm() {
               >
                 {uploadStatus === "uploading" ? (
                   <p role="status" className="text-sm text-muted-foreground">
-                    Uploading photo…
+                    Uploading photoâ€¦
                   </p>
                 ) : null}
                 {uploadStatus === "error" && uploadError ? (
@@ -751,7 +756,7 @@ export function ProfileForm() {
                 <div className="grid gap-1 rounded-lg border border-border bg-background/60 px-4 py-3">
                   <dt className="text-xs text-muted-foreground">Role</dt>
                   <dd>
-                    <Badge>Customer</Badge>
+                    <Badge>{user.role === "admin" ? "Admin" : user.role === "operator" ? "Operator" : "Customer"}</Badge>
                   </dd>
                 </div>
                 {memberSince ? (
@@ -779,7 +784,7 @@ export function ProfileForm() {
                 disabled={isSubmitting || !isDirty}
                 className="w-full sm:w-auto"
               >
-                {isSubmitting ? "Saving…" : "Save changes"}
+                {isSubmitting ? "Savingâ€¦" : "Save changes"}
               </Button>
             </div>
           </form>
@@ -788,3 +793,4 @@ export function ProfileForm() {
     </div>
   );
 }
+

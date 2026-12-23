@@ -1,6 +1,10 @@
+
 import type { Request, Response } from "express";
 import { GeminiConfigurationError } from "../../config/gemini.js";
-import { answerRecyclingQuestion, GeminiProviderError } from "./recycling-assistant.service.js";
+import {
+  answerRecyclingQuestion,
+  GeminiProviderError,
+} from "./recycling-assistant.service.js";
 
 export const askRecyclingAssistantController = async (
   req: Request,
@@ -16,6 +20,7 @@ export const askRecyclingAssistantController = async (
 
   try {
     const answer = await answerRecyclingQuestion(req.body.question);
+
     res.status(200).json({
       success: true,
       message: "Recycling guidance generated successfully",
@@ -31,7 +36,12 @@ export const askRecyclingAssistantController = async (
     }
 
     if (error instanceof GeminiProviderError) {
-      console.error("Recycling assistant provider error:", error.providerErrorName);
+      console.error("Recycling assistant provider error:", {
+        name: error.providerErrorName,
+        status: error.providerErrorStatus,
+        message: error.providerErrorMessage,
+      });
+
       res.status(502).json({
         success: false,
         message: "Recycling assistant could not generate a response",
@@ -41,8 +51,9 @@ export const askRecyclingAssistantController = async (
 
     console.error(
       "Recycling assistant error:",
-      error instanceof Error ? error.name : "Unknown error"
+      error instanceof Error ? error.message : "Unknown error"
     );
+
     res.status(500).json({
       success: false,
       message: "Recycling assistant request failed",

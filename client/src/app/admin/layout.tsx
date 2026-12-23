@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -27,7 +27,17 @@ const adminNavigation: DashboardNavItem[] = [
   { label: "Manage Operators", href: "/admin/operators", available: true, icon: ({ className }) => <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className}><path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20a7.5 7.5 0 0 1 15 0" /></svg> },
   { label: "Manage Categories", href: "/admin/categories", available: true, icon: ({ className }) => <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className}><path strokeLinecap="round" strokeLinejoin="round" d="M4 5h6v6H4zM14 5h6v6h-6zM4 15h6v6H4zM14 15h6v6h-6z" /></svg> },
   { label: "Collection Areas", href: "/admin/areas", available: true, icon: ({ className }) => <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className}><path strokeLinecap="round" strokeLinejoin="round" d="M12 21s7.5-5.25 7.5-12a7.5 7.5 0 1 0-15 0c0 6.75 7.5 12 7.5 12Z" /><circle cx="12" cy="9" r="2.25" /></svg> },
-];
+  {
+    label: "Profile Settings",
+    href: "/admin/profile",
+    available: true,
+    icon: ({ className }) => (
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} className={className}>
+        <circle cx="12" cy="8" r="3.5" />
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 20a7 7 0 0 1 14 0" />
+      </svg>
+    ),
+  },];
 
 function isRecord(value: unknown): value is Record<string, unknown> { return typeof value === "object" && value !== null; }
 
@@ -99,3 +109,4 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   if (guard.status === "failed") return <div className="grid min-h-dvh place-items-center px-4"><div role="alert" className="grid w-full max-w-sm gap-4 rounded-xl border border-border bg-card p-8 text-center shadow-sm"><h1 className="text-base font-semibold">We couldn&apos;t verify your session</h1><p className="text-sm text-muted-foreground">Check your connection and try again. Your saved sign-in was not removed.</p><Button type="button" onClick={handleRetry} className="justify-self-center">Try again</Button></div></div>;
   return <GuardPlaceholder message={guard.status === "redirecting" ? "Redirecting..." : "Checking your session..."} />;
 }
+

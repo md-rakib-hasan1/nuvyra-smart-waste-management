@@ -11,7 +11,7 @@ import { imageUploadPurposeSchema } from "./image-upload.validation.js";
 
 const allowedRolesByPurpose = {
   "category-image": ["admin"],
-  "profile-image": ["customer", "operator"],
+  "profile-image": ["customer", "operator", "admin"],
   "waste-image": ["customer"],
   "collection-proof": ["operator"],
 } as const;

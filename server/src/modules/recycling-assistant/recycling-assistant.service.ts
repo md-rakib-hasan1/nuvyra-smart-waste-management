@@ -1,18 +1,28 @@
+
 import type { GoogleGenAI } from "@google/genai";
 import WasteCategoryModel from "../../models/waste-category.model.js";
 import { getGeminiClient } from "../../config/gemini.js";
 
 export class GeminiProviderError extends Error {
   readonly providerErrorName: string;
+  readonly providerErrorMessage: string;
+  readonly providerErrorStatus: string | number | undefined;
 
-  constructor(providerErrorName: string) {
+  constructor(
+    providerErrorName: string,
+    providerErrorMessage: string,
+    providerErrorStatus?: string | number
+  ) {
     super("Gemini could not generate a response");
     this.name = "GeminiProviderError";
     this.providerErrorName = providerErrorName;
+    this.providerErrorMessage = providerErrorMessage;
+    this.providerErrorStatus = providerErrorStatus;
   }
 }
 
 type AssistantClient = Pick<GoogleGenAI, "models">;
+
 interface ActiveWasteCategory {
   name: string;
   description: string;
@@ -45,17 +55,20 @@ export const answerRecyclingQuestion = async (
 ): Promise<string> => {
   const activeCategories =
     dependencies?.activeCategories ?? (await getActiveWasteCategories());
+
   const categoriesContext = activeCategories.length
     ? activeCategories
         .map(({ name, description }) => `- ${name}: ${description}`)
         .join("\n")
     : "No active NUVYRA waste categories are currently configured.";
+
   const client = dependencies?.client ?? getGeminiClient();
 
   let response;
+
   try {
     response = await client.models.generateContent({
-      model: "gemini-3.8-flash",
+      model: "gemini-3.5-flash-lite",
       contents: `Active NUVYRA waste categories:\n${categoriesContext}\n\nQuestion: ${question}`,
       config: {
         systemInstruction,
@@ -64,14 +77,35 @@ export const answerRecyclingQuestion = async (
       },
     });
   } catch (error) {
+    const providerError =
+      error instanceof Error
+        ? error
+        : new Error("Unknown Gemini provider error");
+
+    const errorDetails = error as {
+      status?: unknown;
+    };
+
     throw new GeminiProviderError(
-      error instanceof Error ? error.name : "UnknownError"
+      providerError.name,
+      providerError.message.replace(
+        /AIza[0-9A-Za-z_-]+/g,
+        "[REDACTED]"
+      ),
+      typeof errorDetails.status === "string" ||
+        typeof errorDetails.status === "number"
+        ? errorDetails.status
+        : undefined
     );
   }
 
   const answer = response.text?.trim();
+
   if (!answer) {
-    throw new GeminiProviderError("EmptyResponse");
+    throw new GeminiProviderError(
+      "EmptyResponse",
+      "Gemini returned an empty response"
+    );
   }
 
   return answer;
