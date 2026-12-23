@@ -1,3 +1,4 @@
+
 import mongoose, { Schema, Types, type Model } from "mongoose";
 
 export type StripePaymentTransactionStatus =
@@ -13,6 +14,7 @@ interface StripePaymentTransaction {
   requestNumber: string;
   stripeCheckoutSessionId?: string;
   stripePaymentIntentId?: string;
+  paymentMethod?: string | null;
   amountMinor: number;
   currency: string;
   status: StripePaymentTransactionStatus;
@@ -46,6 +48,10 @@ const stripePaymentTransactionSchema =
       },
       stripePaymentIntentId: {
         type: String,
+      },
+      paymentMethod: {
+        type: String,
+        default: null,
       },
       amountMinor: {
         type: Number,

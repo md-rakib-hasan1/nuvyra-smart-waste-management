@@ -1,3 +1,4 @@
+
 import mongoose, { Types } from "mongoose";
 import Stripe from "stripe";
 import {
@@ -46,13 +47,10 @@ const notifyPaymentCompletedSafely = async (
   }
 
   try {
-    await notifyCollectionRequestEvent(
-      "PAYMENT_COMPLETED",
-      {
-        ...request,
-        ...(operatorId ? { operatorId } : {}),
-      }
-    );
+    await notifyCollectionRequestEvent("PAYMENT_COMPLETED", {
+      ...request,
+      ...(operatorId ? { operatorId } : {}),
+    });
   } catch (error) {
     logNotificationDeliveryFailure("payment_completed", error);
   }
@@ -71,6 +69,7 @@ const customerPaymentTransactionProjection = {
   requestNumber: 1,
   amountMinor: 1,
   currency: 1,
+  paymentMethod: 1,
   status: 1,
   paidAt: 1,
   createdAt: 1,
@@ -95,6 +94,7 @@ const toCustomerPaymentTransaction = (transaction: {
   requestNumber: string;
   amountMinor: number;
   currency: string;
+  paymentMethod?: string | null | undefined;
   status: string;
   paidAt?: Date | undefined;
   createdAt: Date;
@@ -104,7 +104,7 @@ const toCustomerPaymentTransaction = (transaction: {
   requestNumber: transaction.requestNumber,
   amount: minorAmountToMajor(transaction.amountMinor, transaction.currency),
   currency: transaction.currency,
-  paymentMethod: null,
+  paymentMethod: transaction.paymentMethod ?? null,
   paymentGateway: "Stripe" as const,
   status: transaction.status,
   paidAt: transaction.paidAt ?? null,
@@ -116,6 +116,7 @@ export const getCustomerPaymentHistory = async (
   query: CustomerPaymentHistoryQuery
 ) => {
   const skip = (query.page - 1) * query.limit;
+
   const [result] = await StripePaymentTransactionModel.aggregate([
     { $match: { customerId } },
     {
@@ -142,9 +143,7 @@ export const getCustomerPaymentHistory = async (
       },
     },
     { $match: { "ownedRequest.0": { $exists: true } } },
-    {
-      $sort: { createdAt: -1, _id: -1 },
-    },
+    { $sort: { createdAt: -1, _id: -1 } },
     {
       $facet: {
         transactions: [
@@ -170,12 +169,14 @@ export const getCustomerPaymentHistory = async (
       requestId: Types.ObjectId;
       requestNumber: string;
       amountMinor: number;
+      paymentMethod?: string | null | undefined;
       currency: string;
       status: string;
       paidAt?: Date;
       createdAt: Date;
     }) => toCustomerPaymentTransaction(transaction)
   );
+
   const total = result?.total?.[0]?.count ?? 0;
 
   return {
@@ -204,6 +205,7 @@ export const getCustomerPaymentTransactionById = async (
     _id: transaction.requestId,
     customerId,
   }).select({ requestNumber: 1 });
+
   if (!ownedRequest) throw new PaymentTransactionNotFoundError();
 
   return toCustomerPaymentTransaction({
@@ -212,6 +214,7 @@ export const getCustomerPaymentTransactionById = async (
     requestNumber: ownedRequest.requestNumber,
     amountMinor: transaction.amountMinor,
     currency: transaction.currency,
+    paymentMethod: transaction.paymentMethod,
     status: transaction.status,
     paidAt: transaction.paidAt,
     createdAt: transaction.createdAt,
@@ -259,6 +262,7 @@ export const startCustomerCheckout = async (
 
   const stripe = stripeClient ?? getStripe();
   const transactionId = new Types.ObjectId();
+
   const claimedRequest = await CollectionRequestModel.findOneAndUpdate(
     {
       _id: request._id,
@@ -291,6 +295,7 @@ export const startCustomerCheckout = async (
       requestId: request._id.toString(),
       customerId,
     };
+
     const checkoutSession = await stripe.checkout.sessions.create(
       {
         mode: "payment",
@@ -324,6 +329,7 @@ export const startCustomerCheckout = async (
       typeof checkoutSession.payment_intent === "string"
         ? checkoutSession.payment_intent
         : undefined;
+
     const savedTransaction = await StripePaymentTransactionModel.updateOne(
       { _id: transactionId, status: "CREATING" },
       {
@@ -362,6 +368,7 @@ export const startCustomerCheckout = async (
         { $unset: { activePaymentTransactionId: "" } }
       ),
     ]);
+
     throw error;
   }
 };
@@ -411,7 +418,9 @@ export const getCustomerPaymentStatus = async (
 
 const isCheckoutSessionEvent = (
   event: Stripe.Event
-): event is Stripe.Event & { data: { object: Stripe.Checkout.Session } } =>
+): event is Stripe.Event & {
+  data: { object: Stripe.Checkout.Session };
+} =>
   event.type === "checkout.session.completed" ||
   event.type === "checkout.session.async_payment_succeeded" ||
   event.type === "checkout.session.async_payment_failed" ||
@@ -427,11 +436,46 @@ export const processVerifiedStripeEvent = async (
   const checkoutSession = event.data.object;
   const transactionId = checkoutSession.metadata?.transactionId;
 
+  const isPaidEvent =
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded";
+
   if (!transactionId || !Types.ObjectId.isValid(transactionId)) {
     return;
   }
 
+  let paymentMethod: string | null = null;
+
+  if (isPaidEvent && checkoutSession.payment_status === "paid") {
+    const paymentIntentId =
+      typeof checkoutSession.payment_intent === "string"
+        ? checkoutSession.payment_intent
+        : undefined;
+
+    if (paymentIntentId) {
+      try {
+        const paymentIntent = await getStripe().paymentIntents.retrieve(
+          paymentIntentId,
+          { expand: ["latest_charge"] }
+        );
+
+        const latestCharge = paymentIntent.latest_charge;
+
+        if (latestCharge && typeof latestCharge !== "string") {
+          paymentMethod =
+            latestCharge.payment_method_details?.type ?? null;
+        }
+      } catch (error) {
+        console.error(
+          "Stripe payment method retrieval failed:",
+          error instanceof Error ? error.name : "Unknown error"
+        );
+      }
+    }
+  }
+
   const session = await mongoose.startSession();
+
   let paymentNotification:
     | {
         requestId: string;
@@ -457,9 +501,6 @@ export const processVerifiedStripeEvent = async (
         return;
       }
 
-      const isPaidEvent =
-        event.type === "checkout.session.completed" ||
-        event.type === "checkout.session.async_payment_succeeded";
       const isFailedEvent =
         event.type === "checkout.session.async_payment_failed";
       const isCancelledEvent = event.type === "checkout.session.expired";
@@ -479,6 +520,7 @@ export const processVerifiedStripeEvent = async (
           { $addToSet: { processedWebhookEventIds: event.id } },
           { session }
         );
+
         return;
       }
 
@@ -499,6 +541,7 @@ export const processVerifiedStripeEvent = async (
             },
             { session }
           );
+
           await CollectionRequestModel.updateOne(
             {
               _id: transaction.requestId,
@@ -510,6 +553,7 @@ export const processVerifiedStripeEvent = async (
             { $unset: { activePaymentTransactionId: "" } },
             { session }
           );
+
           return;
         }
 
@@ -522,6 +566,7 @@ export const processVerifiedStripeEvent = async (
             { $addToSet: { processedWebhookEventIds: event.id } },
             { session }
           );
+
           return;
         }
 
@@ -550,6 +595,7 @@ export const processVerifiedStripeEvent = async (
           typeof checkoutSession.payment_intent === "string"
             ? checkoutSession.payment_intent
             : undefined;
+
         const transactionUpdate =
           await StripePaymentTransactionModel.updateOne(
             {
@@ -561,6 +607,7 @@ export const processVerifiedStripeEvent = async (
                 status: "PAID",
                 paidAt: new Date(),
                 stripeCheckoutSessionId: checkoutSession.id,
+                paymentMethod,
                 ...(paymentIntentId
                   ? { stripePaymentIntentId: paymentIntentId }
                   : {}),
@@ -601,6 +648,7 @@ export const processVerifiedStripeEvent = async (
             },
             { session }
           );
+
           await CollectionRequestModel.updateOne(
             {
               _id: transaction.requestId,
