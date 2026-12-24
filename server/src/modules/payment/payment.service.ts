@@ -1,4 +1,4 @@
-
+﻿
 import mongoose, { Types } from "mongoose";
 import Stripe from "stripe";
 import {
@@ -221,6 +221,22 @@ export const getCustomerPaymentTransactionById = async (
   });
 };
 
+const appendCheckoutQueryParameter = (
+  url: string,
+  key: string,
+  value: string,
+): string => {
+  const hashIndex = url.indexOf("#");
+  const baseUrl = hashIndex >= 0 ? url.slice(0, hashIndex) : url;
+  const hash = hashIndex >= 0 ? url.slice(hashIndex) : "";
+  const separator = baseUrl.includes("?")
+    ? baseUrl.endsWith("?") || baseUrl.endsWith("&")
+      ? ""
+      : "&"
+    : "?";
+  return `${baseUrl}${separator}${encodeURIComponent(key)}=${encodeURIComponent(value)}${hash}`;
+};
+
 export const startCustomerCheckout = async (
   requestId: string,
   customerId: string,
@@ -299,8 +315,8 @@ export const startCustomerCheckout = async (
     const checkoutSession = await stripe.checkout.sessions.create(
       {
         mode: "payment",
-        success_url: configuration.successUrl,
-        cancel_url: configuration.cancelUrl,
+        success_url: appendCheckoutQueryParameter(configuration.successUrl, "request_id", request._id.toString()),
+        cancel_url: appendCheckoutQueryParameter(configuration.cancelUrl, "request_id", request._id.toString()),
         client_reference_id: transactionId.toHexString(),
         customer_email: request.customerEmail,
         metadata,
