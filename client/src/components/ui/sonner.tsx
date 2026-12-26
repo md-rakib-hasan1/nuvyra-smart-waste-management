@@ -66,6 +66,14 @@ export function Toaster({
       offset={offset}
       mobileOffset={mobileOffset}
       richColors={richColors}
+      icons={{
+        success: null,
+        info: null,
+        warning: null,
+        error: null,
+        loading: null,
+        close: null,
+      }}
       style={{ ...semanticToastStyle, ...style }}
       toastOptions={{
         ...toastOptions,

@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -39,6 +40,9 @@ const publicLinks = [
   { label: "Waste Categories", href: "/waste-categories" },
 ] as const;
 
+function isPublicLinkActive(pathname: string, href: string) {
+  return pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+}
 const dashboardDestinations: Record<AuthRole, string> = {
   customer: "/dashboard",
   operator: "/operator/dashboard",
@@ -288,6 +292,7 @@ function AccountControls({
 }
 
 export function PublicNavbar(props: PublicNavbarProps = {}) {
+  const pathname = usePathname();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sessionUser, setSessionUser] = useState<NavbarUser | null>(null);
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
@@ -410,7 +415,12 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
             <Link
               key={link.href}
               href={link.href}
-              className="rounded-lg px-2.5 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-3"
+              aria-current={isPublicLinkActive(pathname, link.href) ? "page" : undefined}
+              className={`rounded-lg px-2.5 py-2 text-sm font-medium transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring xl:px-3 ${
+                isPublicLinkActive(pathname, link.href)
+                  ? "bg-secondary text-secondary-foreground"
+                  : "text-muted-foreground"
+              }`}
             >
               {link.label}
             </Link>
@@ -473,7 +483,12 @@ export function PublicNavbar(props: PublicNavbarProps = {}) {
                 href={link.href}
                 ref={link.href === publicLinks[0].href ? firstMobileLinkRef : undefined}
                 onClick={closeMobileMenu}
-                className="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                aria-current={isPublicLinkActive(pathname, link.href) ? "page" : undefined}
+                className={`flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                  isPublicLinkActive(pathname, link.href)
+                    ? "bg-secondary text-secondary-foreground"
+                    : "text-foreground"
+                }`}
               >
                 {link.label}
               </Link>
