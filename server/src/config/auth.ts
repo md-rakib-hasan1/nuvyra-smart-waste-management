@@ -15,6 +15,11 @@ export const connectAuthDatabase = async (): Promise<MongoClient> => {
   const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
+  const trustedOrigins = (process.env.BETTER_AUTH_TRUSTED_ORIGINS ?? "")
+  .split(",")
+  .map((origin) => origin.trim())
+  .filter((origin) => origin.length > 0);
+
   if (!mongodbUri) {
     throw new Error("MONGODB_URI is not defined in environment variables");
   }
@@ -37,10 +42,11 @@ export const connectAuthDatabase = async (): Promise<MongoClient> => {
   await client.connect();
   authMongoClient = client;
 
-  auth = betterAuth<BetterAuthOptions>({
-    database: mongodbAdapter(client.db(), { client }),
-    secret,
-    baseURL,
+ auth = betterAuth<BetterAuthOptions>({
+  database: mongodbAdapter(client.db(), { client }),
+  secret,
+  baseURL,
+  trustedOrigins,
     emailAndPassword: {
       enabled: true,
     },

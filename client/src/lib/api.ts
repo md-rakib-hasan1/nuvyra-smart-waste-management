@@ -138,11 +138,8 @@ export async function apiFetch<T = unknown>(
   const apiBaseUrl =
     process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:5000";
 
-  const isAuthRequest = path.startsWith("/api/auth/");
-  const endpoint =
-    isAuthRequest && typeof window !== "undefined"
-      ? path
-      : new URL(path, apiBaseUrl).toString();
+    const isAuthRequest = path.startsWith("/api/auth/");
+  const endpoint = new URL(path, apiBaseUrl).toString();
 
   const headers: Record<string, string> = {};
   if (body !== undefined) {
@@ -152,10 +149,12 @@ export async function apiFetch<T = unknown>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const init: RequestInit = { method, headers, cache };
-  if (credentials !== undefined) {
-    init.credentials = credentials;
-  }
+    const init: RequestInit = {
+    method,
+    headers,
+    cache,
+    credentials: credentials ?? (isAuthRequest ? "include" : undefined),
+  };
   if (body !== undefined) {
     init.body = JSON.stringify(body);
   }
