@@ -14,6 +14,7 @@ interface DashboardSessionUser {
   id: string;
   name: string;
   email: string;
+  image: string | null;
   role: AuthRole;
 }
 
@@ -42,7 +43,7 @@ function parseSessionUser(data: unknown): DashboardSessionUser | null {
     return null;
   }
 
-  const { id, name, email, role } = data.user;
+  const { id, name, email, role, image } = data.user;
   if (
     typeof id !== "string" ||
     id.trim().length === 0 ||
@@ -58,7 +59,13 @@ function parseSessionUser(data: unknown): DashboardSessionUser | null {
     return null;
   }
 
-  return { id, name, email, role };
+  return {
+    id,
+    name,
+    email,
+    image: typeof image === "string" && image.trim() ? image : null,
+    role,
+  };
 }
 
 /**
