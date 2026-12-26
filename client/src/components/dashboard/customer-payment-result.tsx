@@ -113,13 +113,20 @@ export function CustomerPaymentResult({ requestId, cancelled }: Props) {
     } else {
       timer = setTimeout(() => {
         if (active) void run();
-      }, 2500);
+      }, 1000);
     }
     return () => {
       active = false;
       if (timer) clearTimeout(timer);
     };
   }, [cancelled, attempt, retryKey, checkPayment]);
+  useEffect(() => {
+    if (cancelled || status !== "paid") return;
+    const redirectTimer = setTimeout(() => {
+      router.replace("/dashboard");
+    }, 4500);
+    return () => clearTimeout(redirectTimer);
+  }, [cancelled, status, router]);
   const handleRetry = () => {
     setError("");
     setAttempt(0);

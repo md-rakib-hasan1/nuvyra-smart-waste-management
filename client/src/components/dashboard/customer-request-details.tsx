@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Dialog } from "radix-ui";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -22,6 +23,7 @@ import { formatCurrency } from "@/lib/format-currency";
 type DetailCategory = {
   name: string;
   estimatedWeightKg: number;
+  imageReference?: string;
   actualCollectedWeightKg?: number;
   recycling?: {
     recyclableWeightKg: number;
@@ -87,6 +89,17 @@ function formatDate(value?: string, onlyDate = false) {
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
+function safeImageUrl(value?: string): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
 
 function parseDetail(value: unknown): RequestDetail | null {
   if (!isRecord(value) || !isRecord(value.data)) return null;
@@ -129,6 +142,9 @@ function parseDetail(value: unknown): RequestDetail | null {
     wasteCategories.push({
       name: entry.categoryId.name,
       estimatedWeightKg: entry.estimatedWeightKg,
+      ...(typeof entry.imageReference === "string"
+        ? { imageReference: entry.imageReference }
+        : {}),
       ...(typeof entry.actualCollectedWeightKg === "number"
         ? { actualCollectedWeightKg: entry.actualCollectedWeightKg }
         : {}),
@@ -557,6 +573,21 @@ export function CustomerRequestDetails({
                 collected: {category.actualCollectedWeightKg ?? "Not recorded"} kg
               </p>
 
+              {safeImageUrl(category.imageReference) ? (
+                <div className="mt-3 grid gap-2">
+                  <p className="text-xs font-medium text-muted-foreground">
+                    Uploaded waste image
+                  </p>
+                  <Image
+                    src={safeImageUrl(category.imageReference)!}
+                    alt={`Uploaded waste image for ${category.name}`}
+                    width={960}
+                    height={640}
+                    unoptimized
+                    className="max-h-64 w-auto max-w-full rounded-lg border object-contain"
+                  />
+                </div>
+              ) : null}
               {category.recycling && (
                 <p className="mt-1 text-sm">
                   Recycling: {category.recycling.recyclableWeightKg} kg
@@ -623,12 +654,21 @@ export function CustomerRequestDetails({
               value={request.rejectionReason}
             />
           )}
-          {request.collectionProofImageReference && (
-            <Info
-              label="Collection proof"
-              value={request.collectionProofImageReference}
-            />
-          )}
+          {safeImageUrl(request.collectionProofImageReference) ? (
+            <div className="grid gap-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                Collection proof
+              </p>
+              <Image
+                src={safeImageUrl(request.collectionProofImageReference)!}
+                alt="Collection proof"
+                width={960}
+                height={640}
+                unoptimized
+                className="max-h-72 w-auto max-w-full rounded-lg border object-contain"
+              />
+            </div>
+          ) : null}
           {!request.additionalInstructions &&
             !request.collectionNotes &&
             !request.rejectionReason &&

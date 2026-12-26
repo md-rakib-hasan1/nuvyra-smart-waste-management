@@ -460,36 +460,6 @@ export const processVerifiedStripeEvent = async (
     return;
   }
 
-  let paymentMethod: string | null = null;
-
-  if (isPaidEvent && checkoutSession.payment_status === "paid") {
-    const paymentIntentId =
-      typeof checkoutSession.payment_intent === "string"
-        ? checkoutSession.payment_intent
-        : undefined;
-
-    if (paymentIntentId) {
-      try {
-        const paymentIntent = await getStripe().paymentIntents.retrieve(
-          paymentIntentId,
-          { expand: ["latest_charge"] }
-        );
-
-        const latestCharge = paymentIntent.latest_charge;
-
-        if (latestCharge && typeof latestCharge !== "string") {
-          paymentMethod =
-            latestCharge.payment_method_details?.type ?? null;
-        }
-      } catch (error) {
-        console.error(
-          "Stripe payment method retrieval failed:",
-          error instanceof Error ? error.name : "Unknown error"
-        );
-      }
-    }
-  }
-
   const session = await mongoose.startSession();
 
   let paymentNotification:
@@ -623,7 +593,6 @@ export const processVerifiedStripeEvent = async (
                 status: "PAID",
                 paidAt: new Date(),
                 stripeCheckoutSessionId: checkoutSession.id,
-                paymentMethod,
                 ...(paymentIntentId
                   ? { stripePaymentIntentId: paymentIntentId }
                   : {}),
@@ -680,6 +649,41 @@ export const processVerifiedStripeEvent = async (
       }
     });
 
+    // Retrieve the actual payment method after the PAID transaction commits.
+    if (paymentNotification && checkoutSession.payment_status === "paid") {
+      const paymentIntentId =
+        typeof checkoutSession.payment_intent === "string"
+          ? checkoutSession.payment_intent
+          : undefined;
+      if (paymentIntentId) {
+        try {
+          const paymentIntent = await getStripe().paymentIntents.retrieve(
+            paymentIntentId,
+            { expand: ["latest_charge"] }
+          );
+          const latestCharge = paymentIntent.latest_charge;
+          const paymentMethod =
+            latestCharge && typeof latestCharge !== "string"
+              ? latestCharge.payment_method_details?.type ?? null
+              : null;
+          if (paymentMethod) {
+            await StripePaymentTransactionModel.updateOne(
+              {
+                _id: transactionId,
+                status: "PAID",
+                stripePaymentIntentId: paymentIntentId,
+              },
+              { $set: { paymentMethod } }
+            );
+          }
+        } catch (error) {
+          console.error(
+            "Stripe payment method retrieval failed:",
+            error instanceof Error ? error.name : "Unknown error"
+          );
+        }
+      }
+    }
     if (paymentNotification) {
       await notifyPaymentCompletedSafely(paymentNotification);
     }

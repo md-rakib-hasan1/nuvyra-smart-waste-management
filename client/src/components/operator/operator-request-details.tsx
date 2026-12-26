@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -472,13 +473,41 @@ export function OperatorRequestDetails({ requestId }: { requestId: string }) {
                 <Info label="Estimated weight" value={`${numberFormatter.format(category.estimatedWeightKg)} kg (estimated)`} />
                 <Info label="Actual collected weight" value={typeof category.actualCollectedWeightKg === "number" ? `${numberFormatter.format(category.actualCollectedWeightKg)} kg` : "Not recorded"} />
                 {category.description ? <Info label="Category description" value={category.description} /> : null}
-                {safeImageUrl(category.imageReference) ? <div><p className="text-xs font-medium text-muted-foreground">Category image</p><a className="mt-1 inline-block text-sm text-primary underline underline-offset-4" href={safeImageUrl(category.imageReference) ?? undefined} target="_blank" rel="noreferrer">Open category image</a></div> : null}
+                {safeImageUrl(category.imageReference) ? (
+                  <div className="grid gap-2 sm:col-span-2">
+                    <p className="text-xs font-medium text-muted-foreground">
+                      Customer waste image
+                    </p>
+                    <Image
+                      src={safeImageUrl(category.imageReference)!}
+                      alt={`Waste image for ${category.name}`}
+                      width={960}
+                      height={640}
+                      unoptimized
+                      className="max-h-64 w-auto max-w-full rounded-lg border object-contain"
+                    />
+                  </div>
+                ) : null}
               </dl>
             </section>
           ))}
           {request.collectionDate ? <Info label="Collection date" value={formatDate(request.collectionDate)} /> : null}
           {request.collectionNotes ? <Info label="Collection notes" value={request.collectionNotes} /> : null}
-          {safeImageUrl(request.collectionProofImageReference) ? <div><p className="text-xs font-medium text-muted-foreground">Collection proof</p><a className="mt-1 inline-block text-sm text-primary underline underline-offset-4" href={safeImageUrl(request.collectionProofImageReference) ?? undefined} target="_blank" rel="noreferrer">Open collection proof image</a></div> : null}
+          {safeImageUrl(request.collectionProofImageReference) ? (
+            <div className="grid gap-2">
+              <p className="text-xs font-medium text-muted-foreground">
+                Collection proof
+              </p>
+              <Image
+                src={safeImageUrl(request.collectionProofImageReference)!}
+                alt="Collection proof"
+                width={960}
+                height={640}
+                unoptimized
+                className="max-h-72 w-auto max-w-full rounded-lg border object-contain"
+              />
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 

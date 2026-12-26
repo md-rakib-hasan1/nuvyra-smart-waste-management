@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { z } from "zod";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -1256,10 +1257,20 @@ export function RequestPickupForm() {
                               </p>
                             ) : null}
                             {row.uploadStatus === "uploaded" ? (
-                              <div className="flex flex-wrap items-center gap-2">
+                              <div className="grid justify-items-start gap-2">
                                 <p role="status" className="text-sm text-primary">
                                   Image uploaded.
                                 </p>
+                                {row.imageReference ? (
+                                  <Image
+                                    src={row.imageReference}
+                                    alt="Uploaded waste image preview"
+                                    width={480}
+                                    height={320}
+                                    unoptimized
+                                    className="max-h-48 w-auto max-w-full rounded-lg border object-contain"
+                                  />
+                                ) : null}
                                 <Button
                                   type="button"
                                   variant="ghost"
