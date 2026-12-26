@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -11,7 +11,7 @@ import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
 import type { AuthRole } from "@/components/layout/navbar";
 
-interface AdminSessionUser { id: string; name: string; email: string; role: AuthRole }
+interface AdminSessionUser { id: string; name: string; email: string; image: string | null; role: AuthRole }
 type GuardState =
   | { status: "verifying" }
   | { status: "ready"; user: AdminSessionUser }
@@ -43,9 +43,9 @@ function isRecord(value: unknown): value is Record<string, unknown> { return typ
 
 function parseSessionUser(data: unknown): AdminSessionUser | null {
   if (!isRecord(data) || !isRecord(data.user)) return null;
-  const { id, name, email, role } = data.user;
+  const { id, name, email, role, image } = data.user;
   if (typeof id !== "string" || !id.trim() || typeof name !== "string" || !name.trim() || typeof email !== "string" || !email.trim() || (role !== "customer" && role !== "operator" && role !== "admin")) return null;
-  return { id, name, email, role };
+  return { id, name, email, image: typeof image === "string" && image.trim() ? image : null, role };
 }
 
 async function verifySession(): Promise<GuardState> {
