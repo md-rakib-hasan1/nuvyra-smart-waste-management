@@ -150,7 +150,7 @@ export default function About() {
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage:
-              'url("https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=2400&q=85")',
+              'url("/images/banners/about-community.jpg")',
           }}
         />
         <div
@@ -304,7 +304,7 @@ export default function About() {
                   />
                   <span className="leading-7 text-foreground">
                     <span className="font-semibold">{benefit.title}</span>
-                    {" — "}
+                    {" â€” "}
                     {benefit.description}
                   </span>
                 </li>

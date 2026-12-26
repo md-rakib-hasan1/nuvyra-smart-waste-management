@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { siteConfig } from "@/config/site";
+import { FooterCategoryLinks } from "@/components/layout/footer-category-links";
 
 export interface FooterCategoryLink {
   id: string;
@@ -18,7 +19,7 @@ const quickLinks = [
   { label: "Waste Categories", href: "/waste-categories" },
 ] as const;
 
-export function PublicFooter({ categories = [] }: PublicFooterProps) {
+export function PublicFooter() {
   return (
     <footer className="border-t border-border bg-card text-card-foreground">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:px-8">
@@ -104,86 +105,85 @@ export function PublicFooter({ categories = [] }: PublicFooterProps) {
           >
             Waste categories
           </h2>
-          {categories.length > 0 ? (
-            <ul className="mt-4 grid gap-3">
-              {categories.map((category) => (
-                <li key={category.id}>
-                  <Link
-                    href={category.href}
-                    className="text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {category.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-4 text-sm leading-6 text-muted-foreground">
-              Category links will appear when category data is provided.
-            </p>
-          )}
+          <FooterCategoryLinks />
         </nav>
 
-        <section aria-labelledby="footer-contact">
+                <section aria-labelledby="footer-contact">
           <h2
             id="footer-contact"
             className="text-sm font-semibold text-foreground"
           >
             Contact
           </h2>
+
           <ul className="mt-4 grid gap-3 text-sm">
-            <li>
-              {siteConfig.contactEmail ? (
+            {siteConfig.contactEmail ? (
+              <li>
                 <a
                   href={`mailto:${siteConfig.contactEmail}`}
                   className="text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {siteConfig.contactEmail}
                 </a>
-              ) : (
-                <span className="text-muted-foreground">
-                  Email not configured (NEXT_PUBLIC_CONTACT_EMAIL)
-                </span>
-              )}
-            </li>
-            <li>
-              {siteConfig.contactPhone ? (
+              </li>
+            ) : null}
+
+            {siteConfig.contactPhone ? (
+              <li>
                 <a
                   href={`tel:${siteConfig.contactPhone}`}
                   className="text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {siteConfig.contactPhone}
                 </a>
-              ) : (
-                <span className="text-muted-foreground">
-                  Phone not configured (NEXT_PUBLIC_CONTACT_PHONE)
-                </span>
-              )}
-            </li>
-            <li className="pt-1">
-              <span className="font-medium text-foreground">Social</span>
-              {siteConfig.socialLinks.length > 0 ? (
-                <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
-                  {siteConfig.socialLinks.map((socialLink) => (
-                    <li key={socialLink.label}>
-                      <a
-                        href={socialLink.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                      >
-                        {socialLink.label}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="mt-1 text-muted-foreground">
-                  Social links are not configured.
-                </p>
-              )}
-            </li>
+              </li>
+            ) : null}
           </ul>
+
+          <div className="mt-4 flex items-center gap-3">
+            {siteConfig.socialLinks.map((social) => (
+              <a
+                key={social.label}
+                href={social.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Visit NUVYRA on ${social.label}`}
+                className="grid size-9 place-items-center rounded-full border border-border text-muted-foreground transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-[18px]"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  {social.label === "Facebook" ? (
+                    <path
+                      d="M14 8h3V4h-3a5 5 0 0 0-5 5v3H6v4h3v4h4v-4h3l1-4h-4V9a1 1 0 0 1 1-1Z"
+                      fill="currentColor"
+                      stroke="none"
+                    />
+                  ) : social.label === "Instagram" ? (
+                    <>
+                      <rect x="3" y="3" width="18" height="18" rx="5" />
+                      <circle cx="12" cy="12" r="4" />
+                      <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" />
+                    </>
+                  ) : social.label === "LinkedIn" ? (
+                    <>
+                      <path
+                        d="M7 9v10M7 5.5v.1M11 19v-6a3 3 0 0 1 6 0v6M11 9v10"
+                        strokeWidth="2.2"
+                      />
+                    </>
+                  ) : null}
+                </svg>
+              </a>
+            ))}
+          </div>
         </section>
       </div>
 

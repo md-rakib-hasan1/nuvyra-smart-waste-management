@@ -1,7 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
@@ -11,6 +10,23 @@ const nextConfig: NextConfig = {
         as: "*.css",
       },
     },
+  },
+  async rewrites() {
+    const apiProxyTarget = process.env.API_PROXY_TARGET?.trim() || process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:5000";
+
+    if (!apiProxyTarget) {
+      return [];
+    }
+
+    return [
+      {
+        source: "/api/auth/:path*",
+        destination: `${apiProxyTarget}/api/auth/:path*`,
+      },      {
+        source: "/api/categories/active",
+        destination: `${apiProxyTarget}/api/categories/active`,
+      },
+    ];
   },
 };
 

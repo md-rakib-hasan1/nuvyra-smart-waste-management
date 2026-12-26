@@ -220,7 +220,7 @@ export default function Services() {
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage:
-              'url("https://images.unsplash.com/photo-1497435334941-8c899ee9e8e9?auto=format&fit=crop&w=2400&q=85")',
+              'url("/images/banners/services-collection.jpg")',
           }}
         />
         <div

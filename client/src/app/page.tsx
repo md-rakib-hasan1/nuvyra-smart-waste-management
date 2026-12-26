@@ -1,5 +1,7 @@
+
 import { Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ActiveCategoryGrid } from "@/components/home/active-categories";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -164,8 +166,7 @@ export default function Home() {
           aria-hidden="true"
           className="absolute inset-0 bg-cover bg-center"
           style={{
-            backgroundImage:
-              'url("https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=2400&q=85")',
+            backgroundImage: 'url("/images/banners/home-hero.jpg")',
           }}
         />
         <div
@@ -305,8 +306,14 @@ export default function Home() {
 
       <section className="bg-muted/55">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[0.9fr_1.1fr] lg:items-center lg:px-8">
-          <div className="flex size-16 items-center justify-center rounded-2xl bg-accent text-accent-foreground">
-            <LeafIcon />
+          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-3xl shadow-sm">
+            <Image
+              src="/images/banners/about-community.jpg"
+              alt="Community supporting a cleaner environment"
+              fill
+              sizes="(max-width: 1024px) 100vw, 45vw"
+              className="object-cover"
+            />
           </div>
           <div>
             <p className="mb-3 text-sm font-semibold tracking-[0.14em] text-primary uppercase">

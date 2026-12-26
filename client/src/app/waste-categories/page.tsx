@@ -108,7 +108,7 @@ export default function WasteCategories() {
           className="absolute inset-0 bg-cover bg-center"
           style={{
             backgroundImage:
-              'url("https://images.unsplash.com/photo-1447752875215-b2761acb3c5d?auto=format&fit=crop&w=2400&q=85")',
+              'url("/images/banners/waste-categories.jpg")',
           }}
         />
         <div
@@ -218,7 +218,7 @@ export default function WasteCategories() {
                 />
                 <span className="leading-7 text-foreground">
                   <span className="font-semibold">{point.title}</span>
-                  {" — "}
+                  {" â€” "}
                   {point.description}
                 </span>
               </li>

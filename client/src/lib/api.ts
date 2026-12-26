@@ -137,7 +137,12 @@ export async function apiFetch<T = unknown>(
 
   const apiBaseUrl =
     process.env.NEXT_PUBLIC_API_URL?.trim() || "http://localhost:5000";
-  const endpoint = new URL(path, apiBaseUrl);
+
+  const isAuthRequest = path.startsWith("/api/auth/");
+  const endpoint =
+    isAuthRequest && typeof window !== "undefined"
+      ? path
+      : new URL(path, apiBaseUrl).toString();
 
   const headers: Record<string, string> = {};
   if (body !== undefined) {

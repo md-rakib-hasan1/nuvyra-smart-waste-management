@@ -103,6 +103,18 @@ nuvyra/
 └── README.md
 ```
 
+## Deployment
+
+### Live Application
+
+- **Frontend:** [NUVYRA Live](https://nuvyra-client.onrender.com)
+- **Backend API Base URL:** `https://nuvyra-server.onrender.com`
+
+The frontend is deployed on Render. The backend API is configured as the frontend's remote API service.
+
+### Deployment Environment
+
+Configure the production environment variables in the respective hosting services. Never expose secret keys or credentials in the repository.
 ## Getting Started
 
 ### Prerequisites
