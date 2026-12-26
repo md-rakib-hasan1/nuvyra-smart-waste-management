@@ -16,6 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
+import { formatCurrency } from "@/lib/format-currency";
 
 interface PaidCurrencyTotal {
   currency: string;
@@ -153,16 +154,6 @@ function formatStatus(status: string): string {
     .join(" ");
 }
 
-function formatCurrency(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-    }).format(amount);
-  } catch {
-    return `${numberFormatter.format(amount)} ${currency.toUpperCase()}`;
-  }
-}
 
 function DashboardSkeleton() {
   return (
@@ -313,14 +304,14 @@ export function CustomerDashboardOverview() {
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full min-w-[38rem] text-left text-sm">
                     <thead><tr className="border-b text-xs text-muted-foreground"><th scope="col" className="pb-3 font-medium">Request</th><th scope="col" className="pb-3 font-medium">Date</th><th scope="col" className="pb-3 font-medium">Status</th><th scope="col" className="pb-3 font-medium">Payment</th><th scope="col" className="pb-3 text-right font-medium">Est. fee</th></tr></thead>
-                    <tbody>{data.recentRequests.map((request) => <tr key={request.id} className="border-b last:border-0"><td className="py-3 font-mono text-xs"><Link className="underline-offset-4 hover:underline" href={`/dashboard/requests/${request.id}`}>{request.requestNumber}</Link></td><td className="py-3 text-muted-foreground">{formatDate(request.createdAt)}</td><td className="py-3"><Badge variant={statusVariant(request.status)}>{formatStatus(request.status)}</Badge></td><td className="py-3"><Badge variant={request.paymentStatus === "PAID" ? "default" : "outline"}>{formatStatus(request.paymentStatus)}</Badge></td><td className="py-3 text-right tabular-nums">{numberFormatter.format(request.estimatedCollectionFee)}</td></tr>)}</tbody>
+                    <tbody>{data.recentRequests.map((request) => <tr key={request.id} className="border-b last:border-0"><td className="py-3 font-mono text-xs"><Link className="underline-offset-4 hover:underline" href={`/dashboard/requests/${request.id}`}>{request.requestNumber}</Link></td><td className="py-3 text-muted-foreground">{formatDate(request.createdAt)}</td><td className="py-3"><Badge variant={statusVariant(request.status)}>{formatStatus(request.status)}</Badge></td><td className="py-3"><Badge variant={request.paymentStatus === "PAID" ? "default" : "outline"}>{formatStatus(request.paymentStatus)}</Badge></td><td className="py-3 text-right tabular-nums">{formatCurrency(request.estimatedCollectionFee)}</td></tr>)}</tbody>
                   </table>
                 </div>
                 <ul className="grid gap-3 md:hidden">
                   {data.recentRequests.map((request) => (
                     <li key={request.id} className="rounded-lg border border-border p-3">
                       <div className="flex flex-wrap items-start justify-between gap-2"><Link className="font-mono text-xs font-semibold underline-offset-4 hover:underline" href={`/dashboard/requests/${request.id}`}>{request.requestNumber}</Link><Badge variant={statusVariant(request.status)}>{formatStatus(request.status)}</Badge></div>
-                      <div className="mt-3 grid grid-cols-2 gap-2 text-xs"><p className="text-muted-foreground">{formatDate(request.createdAt)}</p><p className="text-right font-medium">Fee {numberFormatter.format(request.estimatedCollectionFee)}</p><p className="col-span-2">Payment: {formatStatus(request.paymentStatus)}</p></div>
+                      <div className="mt-3 grid grid-cols-2 gap-2 text-xs"><p className="text-muted-foreground">{formatDate(request.createdAt)}</p><p className="text-right font-medium">Fee {formatCurrency(request.estimatedCollectionFee)}</p><p className="col-span-2">Payment: {formatStatus(request.paymentStatus)}</p></div>
                     </li>
                   ))}
                 </ul>

@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { formatCurrency } from "@/lib/format-currency";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -71,9 +72,7 @@ function getImageUrl(value: string): string | null {
 }
 
 function formatPricePerKg(price: number): string {
-  return new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(
-    price,
-  );
+  return formatCurrency(price);
 }
 
 type CategoryLoadResult =

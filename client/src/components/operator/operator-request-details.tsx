@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
+import { formatCurrency } from "@/lib/format-currency";
 
 interface RequestCategory {
   id: string;
@@ -481,7 +482,7 @@ export function OperatorRequestDetails({ requestId }: { requestId: string }) {
         </CardContent>
       </Card>
 
-      {request.finalCollectionFee !== undefined ? <Card><CardHeader><CardTitle>Final fee</CardTitle></CardHeader><CardContent><Info label="Calculated final fee" value={numberFormatter.format(request.finalCollectionFee)} /></CardContent></Card> : null}
+      {request.finalCollectionFee !== undefined ? <Card><CardHeader><CardTitle>Final fee</CardTitle></CardHeader><CardContent><Info label="Calculated final fee" value={formatCurrency(request.finalCollectionFee)} /></CardContent></Card> : null}
 
       {actionError ? <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">{actionError}</div> : null}
 

@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
+import { formatCurrency } from "@/lib/format-currency";
 
 // ---------------------------------------------------------------------------
 // Types and constants (response shape verified against the backend source)
@@ -431,7 +432,7 @@ function RequestsTable({ requests }: { requests: RequestSummary[] }) {
                 {formatTotalWeight(request)} kg
               </td>
               <td className="px-4 py-3 text-right font-medium whitespace-nowrap text-foreground">
-                {numberFormatter.format(request.estimatedCollectionFee)}
+                {formatCurrency(request.estimatedCollectionFee)}
               </td>
               <td className="px-4 py-3">
                 <Badge variant={statusBadgeVariant(request.status)}>
@@ -489,7 +490,7 @@ function RequestsCardList({ requests }: { requests: RequestSummary[] }) {
               <div>
                 <dt className="text-xs text-muted-foreground">Est. fee</dt>
                 <dd className="font-medium text-foreground">
-                  {numberFormatter.format(request.estimatedCollectionFee)}
+                  {formatCurrency(request.estimatedCollectionFee)}
                 </dd>
               </div>
               {request.paymentStatus ? (

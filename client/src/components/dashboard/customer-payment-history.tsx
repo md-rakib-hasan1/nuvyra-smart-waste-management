@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
+import { formatCurrency } from "@/lib/format-currency";
 
 interface PaymentTransaction {
   id: string;
@@ -36,10 +37,6 @@ const dateFormatter = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeStyle: "short",
 });
-const numberFormatter = new Intl.NumberFormat("en", {
-  maximumFractionDigits: 2,
-});
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -118,14 +115,7 @@ function statusVariant(status: string) {
 }
 
 function formatAmount(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en", {
-      style: "currency",
-      currency: currency.toUpperCase(),
-    }).format(amount);
-  } catch {
-    return `${numberFormatter.format(amount)} ${currency.toUpperCase()}`;
-  }
+  return formatCurrency(amount, currency);
 }
 
 function HistorySkeleton() {
@@ -228,9 +218,9 @@ export function CustomerPaymentHistory() {
           ) : (
             <>
               <div className="hidden overflow-x-auto lg:block">
-                <table className="w-full min-w-[58rem] text-left text-sm">
-                  <thead><tr className="border-b text-xs text-muted-foreground"><th scope="col" className="pb-3 font-medium">Request</th><th scope="col" className="pb-3 font-medium">Transaction ID</th><th scope="col" className="pb-3 font-medium">Amount</th><th scope="col" className="pb-3 font-medium">Gateway / method</th><th scope="col" className="pb-3 font-medium">Payment date</th><th scope="col" className="pb-3 font-medium">Status</th><th scope="col" className="pb-3 text-right font-medium">Details</th></tr></thead>
-                  <tbody>{transactions.map((transaction) => <tr key={transaction.id} className="border-b last:border-0"><td className="py-3 font-mono text-xs">{transaction.requestNumber}</td><td className="max-w-44 truncate py-3 font-mono text-xs text-muted-foreground" title={transaction.id}>{transaction.id}</td><td className="py-3 tabular-nums">{formatAmount(transaction.amount, transaction.currency)}</td><td className="py-3"><span>{transaction.paymentGateway}</span><span className="block text-xs text-muted-foreground">Method: {transaction.paymentMethod ?? "Not available"}</span></td><td className="py-3"><span className="block text-xs text-muted-foreground">{transaction.paidAt ? "Paid" : "Initiated"}</span>{formatDate(transaction.paidAt ?? transaction.createdAt)}</td><td className="py-3"><Badge variant={statusVariant(transaction.status)}>{formatStatus(transaction.status)}</Badge></td><td className="py-3 text-right"><Button asChild variant="outline" size="sm"><Link href={`/dashboard/payments/${encodeURIComponent(transaction.id)}`}>View Details</Link></Button></td></tr>)}</tbody>
+                <table className="w-full min-w-[72rem] table-fixed text-left text-sm">
+                  <thead><tr className="border-b text-xs text-muted-foreground"><th scope="col" className="w-48 border-r border-border px-4 pb-3 font-medium">Request</th><th scope="col" className="w-60 px-4 pb-3 font-medium">Transaction ID</th><th scope="col" className="w-32 px-3 pb-3 font-medium">Amount</th><th scope="col" className="w-40 px-3 pb-3 font-medium">Gateway / method</th><th scope="col" className="w-44 px-3 pb-3 font-medium">Payment date</th><th scope="col" className="w-28 px-3 pb-3 font-medium">Status</th><th scope="col" className="w-36 px-3 pb-3 text-right font-medium">Details</th></tr></thead>
+                  <tbody>{transactions.map((transaction) => <tr key={transaction.id} className="border-b last:border-0"><td className="break-words border-r border-border px-4 py-3 font-mono text-xs leading-5" title={transaction.requestNumber}>{transaction.requestNumber}</td><td className="break-all px-4 py-3 font-mono text-xs leading-5 text-muted-foreground" title={transaction.id}>{transaction.id}</td><td className="px-3 py-3 whitespace-nowrap tabular-nums">{formatAmount(transaction.amount, transaction.currency)}</td><td className="px-3 py-3"><span>{transaction.paymentGateway}</span><span className="block text-xs text-muted-foreground">Method: {transaction.paymentMethod ?? "Not available"}</span></td><td className="px-3 py-3 whitespace-nowrap"><span className="block text-xs text-muted-foreground">{transaction.paidAt ? "Paid" : "Initiated"}</span>{formatDate(transaction.paidAt ?? transaction.createdAt)}</td><td className="px-3 py-3 whitespace-nowrap"><Badge variant={statusVariant(transaction.status)}>{formatStatus(transaction.status)}</Badge></td><td className="px-3 py-3 whitespace-nowrap text-right"><Button asChild variant="outline" size="sm"><Link href={`/dashboard/payments/${encodeURIComponent(transaction.id)}`}>View Details</Link></Button></td></tr>)}</tbody>
                 </table>
               </div>
               <ul className="grid gap-3 lg:hidden">

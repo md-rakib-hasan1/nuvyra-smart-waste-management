@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/format-currency";
 
 // ---------------------------------------------------------------------------
 // Types and constants (shapes verified against the backend source)
@@ -74,14 +75,6 @@ const controlShell =
 
 const selectClasses = cn(controlShell, "h-10 py-1");
 const textareaClasses = cn(controlShell, "min-h-24 resize-y py-2");
-
-const numberFormatter = new Intl.NumberFormat("en", {
-  maximumFractionDigits: 2,
-});
-
-function formatNumber(value: number): string {
-  return numberFormatter.format(value);
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -976,7 +969,7 @@ export function RequestPickupForm() {
                   Estimated collection fee
                 </dt>
                 <dd className="text-sm font-semibold text-foreground">
-                  {formatNumber(success.estimatedCollectionFee)}
+                  {formatCurrency(success.estimatedCollectionFee)}
                 </dd>
               </div>
             </dl>
@@ -1191,7 +1184,7 @@ export function RequestPickupForm() {
                               id={`cat-${row.key}-weight-hint`}
                               className="text-xs text-muted-foreground"
                             >
-                              {`${formatNumber(selectedCategory.pricePerKg)} per kg`}
+                              {`${formatCurrency(selectedCategory.pricePerKg)} per kg`}
                             </p>
                           ) : null}
                         </div>
@@ -1539,7 +1532,7 @@ export function RequestPickupForm() {
             aria-live="polite"
             className="text-xl font-semibold text-foreground"
           >
-            {formatNumber(roundedEstimate)}
+            {formatCurrency(roundedEstimate)}
           </p>
           <p className="text-xs text-muted-foreground">
             Estimate only, based on your estimated weights. NUVYRA calculates

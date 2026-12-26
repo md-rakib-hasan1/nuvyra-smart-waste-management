@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/card";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
+import { formatCurrency } from "@/lib/format-currency";
 type PaymentStatusResponse = {
   success: boolean;
   data: {
@@ -43,6 +44,7 @@ export function CustomerPaymentResult({ requestId, cancelled }: Props) {
     cancelled ? "cancelled" : "loading"
   );
   const [requestNumber, setRequestNumber] = useState("");
+  const [paymentAmount, setPaymentAmount] = useState<{ amountMinor: number; currency: string } | null>(null);
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
   const [retryKey, setRetryKey] = useState(0);
@@ -63,6 +65,15 @@ export function CustomerPaymentResult({ requestId, cancelled }: Props) {
         { token }
       );
       if (response.data.request.paymentStatus === "PAID") {
+        const paidTransaction = response.data.transactions.find(
+          (transaction) => transaction.status === "PAID"
+        );
+        if (paidTransaction) {
+          setPaymentAmount({
+            amountMinor: paidTransaction.amountMinor,
+            currency: paidTransaction.currency,
+          });
+        }
         setRequestNumber(response.data.request.requestNumber);
         setStatus("paid");
         return;
@@ -177,6 +188,11 @@ export function CustomerPaymentResult({ requestId, cancelled }: Props) {
           {requestNumber && (
             <p className="text-sm text-muted-foreground">
               Request: <span className="font-medium text-foreground">{requestNumber}</span>
+            </p>
+          )}
+          {status === "paid" && paymentAmount && (
+            <p className="text-lg font-semibold text-foreground">
+              Amount paid: {formatCurrency(paymentAmount.amountMinor / 100, paymentAmount.currency)}
             </p>
           )}
           {status === "paid" && (

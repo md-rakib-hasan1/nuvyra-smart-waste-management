@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
+import { formatCurrency } from "@/lib/format-currency";
 
 type DetailCategory = {
   name: string;
@@ -491,7 +492,7 @@ export function CustomerRequestDetails({
                 collection fee securely through Stripe.
               </p>
               <p className="mt-2 text-2xl font-semibold">
-                {request.finalCollectionFee?.toFixed(2)}
+                {request.finalCollectionFee !== undefined ? formatCurrency(request.finalCollectionFee) : "Not available"}
               </p>
             </div>
 
@@ -586,7 +587,7 @@ export function CustomerRequestDetails({
           />
           <Info
             label="Final fee"
-            value={request.finalCollectionFee?.toFixed(2) ?? "Not available"}
+            value={request.finalCollectionFee !== undefined ? formatCurrency(request.finalCollectionFee) : "Not available"}
           />
           <Info
             label="Request status"

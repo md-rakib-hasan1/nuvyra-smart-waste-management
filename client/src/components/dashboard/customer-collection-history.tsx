@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
+import { formatCurrency } from "@/lib/format-currency";
 
 interface CollectionCategory {
   name: string;
@@ -249,7 +250,7 @@ export function CustomerCollectionHistory() {
               <div className="hidden overflow-x-auto lg:block">
                 <table className="w-full min-w-[60rem] text-left text-sm">
                   <thead><tr className="border-b text-xs text-muted-foreground"><th scope="col" className="pb-3 font-medium">Request</th><th scope="col" className="pb-3 font-medium">Request date</th><th scope="col" className="pb-3 font-medium">Preferred pickup</th><th scope="col" className="pb-3 font-medium">Waste categories</th><th scope="col" className="pb-3 text-right font-medium">Estimated fee</th><th scope="col" className="pb-3 font-medium">Status</th><th scope="col" className="pb-3 text-right font-medium">Details</th></tr></thead>
-                  <tbody>{requests.map((request) => <tr key={request.id} className="border-b align-top last:border-0"><td className="py-3 font-mono text-xs">{request.requestNumber}</td><td className="py-3 whitespace-nowrap">{formatRequestDate(request.createdAt)}</td><td className="py-3 whitespace-nowrap">{formatPickupDate(request.preferredPickupDate)}</td><td className="py-3"><ul className="grid gap-1">{request.categories.map((category, index) => <li key={`${category.name}-${index}`}>{category.name} <span className="text-xs text-muted-foreground">(estimated {numberFormatter.format(category.estimatedWeightKg)} kg)</span></li>)}</ul></td><td className="py-3 text-right tabular-nums">{numberFormatter.format(request.estimatedCollectionFee)}</td><td className="py-3"><Badge variant="default">{formatStatus(request.status)}</Badge></td><td className="py-3 text-right"><Button asChild size="sm" variant="outline"><Link href={`/dashboard/requests/${encodeURIComponent(request.id)}`}>View Details</Link></Button></td></tr>)}</tbody>
+                  <tbody>{requests.map((request) => <tr key={request.id} className="border-b align-top last:border-0"><td className="py-3 font-mono text-xs">{request.requestNumber}</td><td className="py-3 whitespace-nowrap">{formatRequestDate(request.createdAt)}</td><td className="py-3 whitespace-nowrap">{formatPickupDate(request.preferredPickupDate)}</td><td className="py-3"><ul className="grid gap-1">{request.categories.map((category, index) => <li key={`${category.name}-${index}`}>{category.name} <span className="text-xs text-muted-foreground">(estimated {numberFormatter.format(category.estimatedWeightKg)} kg)</span></li>)}</ul></td><td className="py-3 text-right tabular-nums">{formatCurrency(request.estimatedCollectionFee)}</td><td className="py-3"><Badge variant="default">{formatStatus(request.status)}</Badge></td><td className="py-3 text-right"><Button asChild size="sm" variant="outline"><Link href={`/dashboard/requests/${encodeURIComponent(request.id)}`}>View Details</Link></Button></td></tr>)}</tbody>
                 </table>
               </div>
               <ul className="grid gap-3 lg:hidden">
@@ -260,7 +261,7 @@ export function CustomerCollectionHistory() {
                       <div><dt className="text-xs text-muted-foreground">Request date</dt><dd className="mt-1">{formatRequestDate(request.createdAt)}</dd></div>
                       <div><dt className="text-xs text-muted-foreground">Preferred pickup</dt><dd className="mt-1">{formatPickupDate(request.preferredPickupDate)}</dd></div>
                       <div className="col-span-2"><dt className="text-xs text-muted-foreground">Waste categories (estimated weights)</dt><dd className="mt-1"><ul className="grid gap-1">{request.categories.map((category, index) => <li key={`${category.name}-${index}`}>{category.name}: {numberFormatter.format(category.estimatedWeightKg)} kg estimated</li>)}</ul></dd></div>
-                      <div><dt className="text-xs text-muted-foreground">Estimated fee</dt><dd className="mt-1 tabular-nums">{numberFormatter.format(request.estimatedCollectionFee)}</dd></div>
+                      <div><dt className="text-xs text-muted-foreground">Estimated fee</dt><dd className="mt-1 tabular-nums">{formatCurrency(request.estimatedCollectionFee)}</dd></div>
                     </dl>
                     <Button asChild variant="outline" size="sm" className="mt-4 w-full"><Link href={`/dashboard/requests/${encodeURIComponent(request.id)}`}>View Details</Link></Button>
                   </li>

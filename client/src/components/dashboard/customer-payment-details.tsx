@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "@/components/ui/sonner";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearAuthToken, getAuthToken } from "@/lib/auth-storage";
+import { formatCurrency } from "@/lib/format-currency";
 
 interface PaymentTransactionDetails {
   id: string;
@@ -28,8 +29,6 @@ const dateFormatter = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
   timeStyle: "short",
 });
-const numberFormatter = new Intl.NumberFormat("en", { maximumFractionDigits: 2 });
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -74,11 +73,7 @@ function formatStatus(status: string): string {
 }
 
 function formatAmount(amount: number, currency: string): string {
-  try {
-    return new Intl.NumberFormat("en", { style: "currency", currency: currency.toUpperCase() }).format(amount);
-  } catch {
-    return `${numberFormatter.format(amount)} ${currency.toUpperCase()}`;
-  }
+  return formatCurrency(amount, currency);
 }
 
 export function CustomerPaymentDetails({ transactionId }: { transactionId: string }) {
